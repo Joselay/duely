@@ -1,6 +1,9 @@
 package app.duely.ui
 
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.tween
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -51,6 +54,15 @@ fun textStyle(
     letterSpacing = (-0.015).em,
 )
 
+private object SheetMotion : MotionScheme {
+    override fun <T> defaultSpatialSpec(): FiniteAnimationSpec<T> = Motion.settle(0.3f)
+    override fun <T> fastSpatialSpec(): FiniteAnimationSpec<T> = Motion.settle(0.25f)
+    override fun <T> slowSpatialSpec(): FiniteAnimationSpec<T> = Motion.settle(0.4f)
+    override fun <T> defaultEffectsSpec(): FiniteAnimationSpec<T> = tween(Motion.MoveMillis, easing = Motion.EaseOut)
+    override fun <T> fastEffectsSpec(): FiniteAnimationSpec<T> = tween(Motion.ColorMillis, easing = Motion.EaseOut)
+    override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = tween(300, easing = Motion.EaseOut)
+}
+
 @Composable
 fun DuelyTheme(content: @Composable () -> Unit) {
     val colors = lightColorScheme(
@@ -67,5 +79,5 @@ fun DuelyTheme(content: @Composable () -> Unit) {
         surfaceContainerHighest = Palette.Fill,
         outlineVariant = Palette.Fill,
     )
-    MaterialTheme(colorScheme = colors, content = content)
+    MaterialTheme(colorScheme = colors, motionScheme = SheetMotion, content = content)
 }

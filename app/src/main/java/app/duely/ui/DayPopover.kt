@@ -3,9 +3,11 @@ package app.duely.ui
 import android.graphics.Paint
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,8 +21,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -32,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
@@ -46,13 +49,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.preferredFrameRate
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -68,7 +72,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private val HeaderSpace = 52.dp
@@ -77,36 +83,84 @@ private val EdgeSpace = 8.dp
 private const val MaxVisibleRows = 5.5f
 
 private val DateTitle = textStyle(17.sp, FontWeight.SemiBold)
+private val DateFit = TextAutoSize.StepBased(11.sp, 17.sp, 0.5.sp)
 private val TotalTitle = textStyle(19.sp, FontWeight.SemiBold)
 private val ItemName = textStyle(16.sp, FontWeight.Medium)
 private val ItemPrice = textStyle(16.sp, color = Color(0xFF5C5C60))
 
 @Stable
 class DayPopoverState(private val scope: CoroutineScope) {
-    private val animatable = Animatable(0f)
+    private var animatable by mutableStateOf(Animatable(0f))
+    private var job: Job? = null
 
     var date by mutableStateOf<LocalDate?>(null)
         private set
 
-    val progress: Float get() = animatable.value
+    var isOpen by mutableStateOf(false)
+        private set
+
+    var reducedMotion by mutableStateOf(false)
+
+    val progress: Float get() = if (reducedMotion) 1f else animatable.value
+    val opacity: Float get() = if (reducedMotion) animatable.value else 1f
 
     fun open(day: LocalDate) {
+        if (date != day) animatable = Animatable(0f)
         date = day
-        scope.launch { animatable.animateTo(1f, spring(0.88f, 330f, 0.001f)) }
+        isOpen = true
+        animate(1f, spring(0.88f, 330f, 0.001f))
     }
 
     fun close() {
-        scope.launch {
-            animatable.animateTo(0f, spring(1f, 520f, 0.004f))
-            date = null
+        if (!isOpen) return
+        isOpen = false
+        animate(0f, spring(1f, 520f, 0.004f))
+    }
+
+    private fun animate(target: Float, motion: AnimationSpec<Float>) {
+        job?.cancel()
+        job = scope.launch(if (reducedMotion) FullMotion else EmptyCoroutineContext) {
+            animatable.animateTo(target, if (reducedMotion) tween(Motion.ReducedMillis, easing = Motion.EaseOut) else motion)
+            if (!isOpen) date = null
         }
     }
 }
 
+@Stable
+class DayPopovers(scope: CoroutineScope) {
+    val slots = List(2) { DayPopoverState(scope) }
+
+    fun open(day: LocalDate) {
+        val slot = slots.firstOrNull { it.date == day }
+            ?: slots.firstOrNull { it.date == null }
+            ?: slots.firstOrNull { !it.isOpen }
+            ?: slots.first()
+        slots.forEach { if (it !== slot) it.close() }
+        slot.open(day)
+    }
+
+    fun close() = slots.forEach { it.close() }
+
+    fun amountOn(day: LocalDate): Float = largest { it == day }
+
+    fun amountBeside(day: LocalDate): Float = largest { it != day }
+
+    private inline fun largest(match: (LocalDate) -> Boolean): Float {
+        var amount = 0f
+        for (slot in slots) {
+            val date = slot.date ?: continue
+            if (match(date)) amount = maxOf(amount, slot.progress * slot.opacity)
+        }
+        return amount
+    }
+}
+
 @Composable
-fun rememberDayPopoverState(): DayPopoverState {
+fun rememberDayPopovers(reducedMotion: Boolean): DayPopovers {
     val scope = rememberCoroutineScope()
-    return remember { DayPopoverState(scope) }
+    return remember { DayPopovers(scope) }.also { popovers ->
+        popovers.slots.forEach { it.reducedMotion = reducedMotion }
+    }
 }
 
 @Composable
@@ -118,14 +172,16 @@ fun DayPopover(
     onSelect: (Subscription) -> Unit,
 ) {
     val date = state.date ?: return
-    BackHandler { state.close() }
+    BackHandler(state.isOpen) { state.close() }
+    val scroll = remember(date) { ScrollState(0) }
 
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .preferredFrameRate(FrameRateCategory.High)
+            .graphicsLayer { alpha = state.opacity }
             .drawBehind { drawRect(Color.Black, alpha = 0.155f * state.progress.coerceIn(0f, 1f)) }
-            .pointerInput(state) { detectTapGestures { state.close() } },
+            .onlyWhen(state.isOpen) { pointerInput(state) { detectTapGestures { state.close() } } },
     ) {
         val density = LocalDensity.current
         val width = constraints.maxWidth.toFloat()
@@ -147,10 +203,10 @@ fun DayPopover(
                     scaleY = zoom
                     translationX = frame.leftAt(progress) - frame.left
                     translationY = frame.nearAt(progress) - frame.nearAt(1f)
-                    val blur = 7.dp.toPx() * (1f - smoothstep(0.62f, 0.96f, progress))
+                    val blur = 6.dp.toPx() * (1f - smoothstep(0.62f, 0.96f, progress))
                     renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
                 }
-                .pointerInput(Unit) { detectTapGestures { } },
+                .onlyWhen(state.isOpen) { pointerInput(Unit) { detectTapGestures { } } },
         ) {
             val steps = charges.size + 1
             Row(
@@ -161,7 +217,8 @@ fun DayPopover(
                     .padding(horizontal = 19.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                BasicText("${date.month.label} ${date.dayOfMonth}", Modifier.weight(1f), DateTitle)
+                BasicText("${date.month.label} ${date.dayOfMonth}", Modifier.weight(1f), DateTitle, maxLines = 1, autoSize = DateFit)
+                Spacer(Modifier.width(12.dp))
                 BasicText(formatCents(charges.totalCents()), style = TotalTitle)
             }
             Box(
@@ -172,7 +229,16 @@ fun DayPopover(
                     .graphicsLayer { alpha = contentAlpha(state.progress, if (frame.above) steps - 1 else 0, steps) }
                     .background(Color(0xFFE9E9EB)),
             )
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = EdgeSpace - 0.5.dp)) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fadingEdges(
+                        top = { min(scroll.value.toFloat(), 24.dp.toPx()) },
+                        bottom = { min((scroll.maxValue - scroll.value).toFloat(), 28.dp.toPx()) },
+                    )
+                    .then(if (state.isOpen) Modifier.verticalScroll(scroll) else Modifier.frozenAt(scroll.value))
+                    .padding(vertical = EdgeSpace - 0.5.dp),
+            ) {
                 charges.forEachIndexed { index, charge ->
                     val sub = charge.subscription
                     val order = if (frame.above) charges.lastIndex - index else index + 1
@@ -181,7 +247,7 @@ fun DayPopover(
                             .fillMaxWidth()
                             .height(RowSpace)
                             .graphicsLayer { alpha = contentAlpha(state.progress, order, steps) }
-                            .clickable(role = Role.Button) { onSelect(sub) }
+                            .onlyWhen(state.isOpen) { pressable { onSelect(sub) } }
                             .padding(horizontal = 19.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -202,6 +268,14 @@ fun DayPopover(
         }
         Spacer(Modifier.fillMaxSize().drawBehind { drawDay(frame, dayText, state.progress) })
     }
+}
+
+private inline fun Modifier.onlyWhen(active: Boolean, block: Modifier.() -> Modifier): Modifier =
+    if (active) block() else this
+
+private fun Modifier.frozenAt(offset: Int) = clipToBounds().layout { measurable, constraints ->
+    val content = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))
+    layout(constraints.maxWidth, constraints.maxHeight) { content.place(0, -offset) }
 }
 
 private fun contentAlpha(progress: Float, order: Int, steps: Int): Float {

@@ -9,9 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -25,6 +27,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import app.duely.Brand
 import app.duely.Charge
 import app.duely.gridFor
@@ -32,6 +35,8 @@ import java.time.LocalDate
 import java.time.YearMonth
 
 private const val MaxStacked = 3
+private const val LandScale = 0.9f
+private const val StickerPressScale = 0.95f
 
 private class StackSlot(val x: Float, val y: Float, val angle: Float, val scale: Float)
 
@@ -45,7 +50,8 @@ private val StackSlots = listOf(
     ),
 )
 
-private val Tilts = floatArrayOf(-8f, -5f, -6f, 6f, -5f, 4f)
+private val Tilts = floatArrayOf(5f, -5f, -6f, 6f, -5f, -8f, -6f, 4f, -5f, 7f, -6f, 5f, 6f, -4f, -8f, 6f)
+private const val LandTwist = 12f
 
 @Composable
 fun MonthPage(
@@ -56,15 +62,17 @@ fun MonthPage(
     flip: FlipState,
     ink: CalendarInk,
     cardTop: Dp,
-    pressedDay: () -> Int,
+    pressedCell: () -> Int,
     pressAmount: () -> Float,
-    openDay: () -> Int,
-    openAmount: () -> Float,
+    popovers: DayPopovers,
+    onLand: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val curl = remember { PageCurl() }
     val grid = remember(month) { gridFor(month) }
     val byDay = remember(charges) { charges.groupBy { it.date.dayOfMonth } }
+    val changes = rememberStickerChanges(byDay, page == flip.currentPage, onLand)
+    val still = flip.reducedMotion
 
     Spacer(
         modifier
@@ -72,9 +80,9 @@ fun MonthPage(
             .preferredFrameRate(FrameRateCategory.High)
             .graphicsLayer {
                 val progress = flip.flipOf(page)
-                alpha = if (progress >= 1f) 0f else 1f
+                alpha = if (still) 1f - progress else if (progress >= 1f) 0f else 1f
                 compositingStrategy = CompositingStrategy.Offscreen
-                renderEffect = if (progress > 0f && progress < 1f) {
+                renderEffect = if (!still && progress > 0f && progress < 1f) {
                     val margin = CardMargin.toPx()
                     curl.effect(progress, margin, cardTop.toPx(), size.width - margin * 2f, CardHeight.toPx())
                 } else {
@@ -89,7 +97,7 @@ fun MonthPage(
                 val monthText = ink.month(month.month)
                 val yearText = ink.year(month.year)
                 val arrows = arrowPath(cardSize.width, geometry.titleY)
-                val order = byDay.keys.sorted()
+                val order = (byDay.keys + changes.keys).sorted()
                 val firstCell = month.atDay(1).dayOfWeek.value - 1
 
                 onDrawBehind {
@@ -117,45 +125,92 @@ fun MonthPage(
                         for (cell in 0 until grid.rows * 7) {
                             val date = grid.firstDay.plusDays(cell.toLong())
                             val inMonth = date.monthValue == month.monthValue
-                            if (inMonth && byDay.containsKey(date.dayOfMonth)) continue
+                            val covered = if (inMonth) covered(date.dayOfMonth, byDay, changes) else 0f
+                            if (covered >= 1f) continue
+                            val solid = 1f - covered
                             val text = ink.day(date.dayOfMonth)
                             val center = Offset(geometry.columnX(cell % 7), geometry.rowY(cell / 7))
+                            val press = if (pressedCell() == cell) pressAmount() else 0f
+                            if (press > 0f) {
+                                drawCircle(Color.Black, 15.5.dp.toPx(), center, alpha = 0.07f * press * solid)
+                            }
                             drawText(
                                 text,
                                 color = if (inMonth) Palette.Ink else Palette.Faint,
                                 topLeft = text.centeredAt(center.x, center.y),
+                                alpha = solid,
                             )
                             if (inMonth && date == today) {
-                                val other = openDay() != 0 && openDay() != date.dayOfMonth
-                                val shown = if (other) 1f - smoothstep(0f, 0.5f, openAmount()) else 1f
+                                val shown = solid * (1f - smoothstep(0f, 0.5f, popovers.amountBeside(date)))
                                 if (shown > 0f) {
                                     drawCircle(Palette.Ink, 15.5.dp.toPx(), center, alpha = shown)
                                     drawText(text, Color.White, text.centeredAt(center.x, center.y), alpha = shown)
                                 }
                             }
                         }
-                        order.forEachIndexed { index, day ->
+                        order.forEach { day ->
                             val cell = firstCell + day - 1
-                            val press = if (pressedDay() == day) pressAmount() else 0f
-                            val hidden = if (openDay() == day) smoothstep(0f, 0.3f, openAmount()) else 0f
-                            if (hidden >= 1f) return@forEachIndexed
-                            drawSticker(
-                                charges = byDay.getValue(day),
+                            val press = if (pressedCell() == cell) pressAmount() else 0f
+                            val hidden = smoothstep(0f, 0.3f, popovers.amountOn(month.atDay(day)))
+                            if (hidden >= 1f) return@forEach
+                            val center = Offset(geometry.columnX(cell % 7), geometry.rowY(cell / 7))
+                            fun sticker(stack: List<Charge>, twist: Float) = drawSticker(
+                                charges = stack,
                                 day = day,
-                                center = Offset(geometry.columnX(cell % 7), geometry.rowY(cell / 7)),
+                                center = center,
                                 side = geometry.stickerSide,
-                                tilt = Tilts[(index + day) % Tilts.size],
+                                tilt = Tilts[day % Tilts.size],
+                                twist = twist,
                                 paid = month.atDay(day) < today,
                                 isToday = month.atDay(day) == today,
                                 press = press,
                                 hidden = hidden,
                                 ink = ink,
                             )
+                            val change = changes[day]
+                            if (change == null) {
+                                sticker(byDay.getValue(day), 0f)
+                                return@forEach
+                            }
+                            val landed = change.progress.value
+                            change.before?.let { stack ->
+                                val zoom = if (still) 1f else lerp(1f, Motion.EnterScale, landed)
+                                faded(1f - landed, zoom, center) { sticker(stack, 0f) }
+                            }
+                            change.after?.let { stack ->
+                                val zoom = if (still) 1f else lerp(LandScale, 1f, landed)
+                                faded(smoothstep(0f, 0.5f, landed), zoom, center) { sticker(stack, if (still) 0f else LandTwist * (1f - landed)) }
+                            }
                         }
                     }
                 }
             },
     )
+}
+
+private fun covered(day: Int, byDay: Map<Int, List<Charge>>, changes: Map<Int, StickerChange>): Float {
+    val change = changes[day] ?: return if (byDay.containsKey(day)) 1f else 0f
+    val landed = change.progress.value
+    return when {
+        change.before == null -> smoothstep(0f, 0.3f, landed)
+        change.after == null -> 1f - smoothstep(0.5f, 1f, landed)
+        else -> 1f
+    }
+}
+
+private inline fun DrawScope.faded(opacity: Float, zoom: Float, center: Offset, block: () -> Unit) {
+    if (opacity <= 0f) return
+    withTransform({ scale(zoom, zoom, center) }) {
+        if (opacity >= 1f) {
+            block()
+        } else {
+            val reach = 34.dp.toPx()
+            val bounds = Rect(center, reach)
+            drawContext.canvas.saveLayer(bounds, Paint().apply { alpha = opacity })
+            block()
+            drawContext.canvas.restore()
+        }
+    }
 }
 
 private fun Density.arrowPath(width: Float, y: Float) = Path().apply {
@@ -183,6 +238,7 @@ private fun DrawScope.drawSticker(
     center: Offset,
     side: Float,
     tilt: Float,
+    twist: Float,
     paid: Boolean,
     isToday: Boolean,
     press: Float,
@@ -196,7 +252,7 @@ private fun DrawScope.drawSticker(
     val unit = density
 
     if (hidden < 1f) {
-        val zoom = (1f + 0.16f * press) * (1f - hidden)
+        val zoom = lerp(1f, StickerPressScale, press) * (1f - hidden)
         for (depth in visible.indices.reversed()) {
             val sub = visible[depth].subscription
             val slot = slots[depth]
@@ -205,7 +261,7 @@ private fun DrawScope.drawSticker(
             withTransform({
                 translate(center.x + slot.x * unit, center.y + slot.y * unit)
                 scale(zoom, zoom, Offset.Zero)
-                rotate(angle - 8f * press, Offset.Zero)
+                rotate(angle + twist, Offset.Zero)
             }) {
                 val half = tile / 2f
                 for (layer in 1..3) {

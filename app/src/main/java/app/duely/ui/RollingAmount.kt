@@ -30,7 +30,7 @@ import app.duely.formatCents
 private val AmountStyle = textStyle(48.sp, FontWeight.SemiBold, family = InterDisplay)
 private val RollEasing = CubicBezierEasing(0.45f, 0f, 0.2f, 1f)
 private const val RollMillis = 300
-private const val RollStagger = 50
+private val RollDelays = intArrayOf(0, 50, 90, 120, 140)
 
 private class AmountRoll(var cents: Long) {
     var direction = 1
@@ -48,7 +48,7 @@ fun RollingAmount(cents: Long, modifier: Modifier = Modifier) {
             .map { text.length - it }
             .filter { slot -> old.getOrNull(old.length - slot) != text[text.length - slot] }
             .withIndex()
-            .associate { (order, slot) -> slot to order * RollStagger }
+            .associate { (order, slot) -> slot to RollDelays[order.coerceAtMost(RollDelays.lastIndex)] }
         roll.cents = cents
     }
     Row(modifier.clearAndSetSemantics { contentDescription = text }) {

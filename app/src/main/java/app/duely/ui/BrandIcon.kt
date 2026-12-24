@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import app.duely.Brand
 import app.duely.BrandGlyphs
 import app.duely.Subscription
+import app.duely.initialOf
 
 private const val Unit24 = 24f
 
@@ -98,8 +99,6 @@ private fun background(brand: Brand, name: String): Color = when (brand) {
     Brand.NOTION, Brand.GOOGLE_ONE, Brand.YOUTUBE, Brand.ICLOUD, Brand.CHATGPT -> Color.White
     Brand.CUSTOM -> CustomColors[Math.floorMod(name.hashCode(), CustomColors.size)]
 }
-
-fun initialOf(name: String): String = name.trim().take(1).uppercase().ifEmpty { "+" }
 
 fun DrawScope.drawBrand(brand: Brand, name: String, initial: TextLayoutResult?, topLeft: Offset, side: Float) {
     val corner = CornerRadius(side * 0.27f)

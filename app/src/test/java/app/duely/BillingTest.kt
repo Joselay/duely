@@ -76,4 +76,13 @@ class BillingTest {
         assertEquals("$17.99", formatCents(charges.dueFrom(LocalDate.of(2026, 12, 28)).totalCents()))
         assertEquals("$0.00", formatCents(charges.dueFrom(LocalDate.of(2026, 12, 29)).totalCents()))
     }
+
+    @Test
+    fun initialKeepsWholeCharacters() {
+        assertEquals("N", initialOf(" netflix"))
+        assertEquals("+", initialOf("  "))
+        assertEquals("\uD83E\uDD8A", initialOf("\uD83E\uDD8A Fox VPN"))
+        assertEquals("\uD83C\uDDEB\uD83C\uDDF7", initialOf("\uD83C\uDDEB\uD83C\uDDF7 Le Monde"))
+        assertEquals("\u738B", initialOf("\u738B\u79C0\u82F1"))
+    }
 }
