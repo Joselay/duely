@@ -51,6 +51,8 @@ fun List<Charge>.groupedBy(order: SortOrder): List<ChargeGroup> {
     }
 }
 
+fun List<Charge>.dueFrom(day: LocalDate): List<Charge> = filter { it.date >= day }
+
 fun List<Charge>.totalCents(): Long = sumOf { it.subscription.cents }
 
 fun List<Subscription>.yearlyCents(): Long =

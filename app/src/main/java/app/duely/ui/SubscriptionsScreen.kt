@@ -3,11 +3,11 @@ package app.duely.ui
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -44,8 +45,13 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -57,6 +63,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.duely.ChargeGroup
@@ -64,6 +71,7 @@ import app.duely.SortOrder
 import app.duely.Subscription
 import app.duely.SubscriptionsViewModel
 import app.duely.chargesIn
+import app.duely.dueFrom
 import app.duely.formatCents
 import app.duely.groupedBy
 import app.duely.totalCents
@@ -107,10 +115,10 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onExit: () -> Unit) {
     val subscriptions = viewModel.subscriptions
     var sheet by remember { mutableStateOf<Sheet?>(null) }
 
-    val month = startMonth.plusMonths(flip.currentPage.toLong())
+    val month = startMonth.plusMonths(flip.settledPage.toLong())
     val charges = remember(subscriptions, month) { subscriptions.chargesIn(month) }
-    val listed = remember(charges, viewModel.sortOrder) {
-        val relevant = if (month == startMonth) charges.filter { it.date >= today } else charges
+    val relevant = remember(charges) { if (month == startMonth) charges.dueFrom(today) else charges }
+    val listed = remember(relevant, viewModel.sortOrder) {
         relevant.groupedBy(viewModel.sortOrder)
     }
 
@@ -129,14 +137,19 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onExit: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Box(Modifier.fillMaxWidth().height(cardTop + CardHeight + 24.dp)) {
             Header(
-                month = month,
-                cents = charges.totalCents(),
+                caption = when {
+                    month == startMonth -> "Remaining this month"
+                    month < startMonth -> "Paid in ${month.month.label}"
+                    else -> "Due in ${month.month.label}"
+                },
+                cents = relevant.totalCents(),
                 onBack = { if (flip.currentPage != 0) flip.flipTo(0) else onExit() },
                 onInfo = { sheet = Sheet.Info },
                 modifier = Modifier.padding(top = statusBar),
             )
             SpiralCalendar(
                 startMonth = startMonth,
+                today = today,
                 subscriptions = subscriptions,
                 flip = flip,
                 popover = popover,
@@ -206,7 +219,7 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onExit: () -> Unit) {
 
 @Composable
 private fun Header(
-    month: YearMonth,
+    caption: String,
     cents: Long,
     onBack: () -> Unit,
     onInfo: () -> Unit,
@@ -242,17 +255,16 @@ private fun Header(
         }
         Spacer(Modifier.height(6.dp))
         AnimatedContent(
-            targetState = month,
+            targetState = caption,
             transitionSpec = {
-                val direction = if (targetState > initialState) 1 else -1
-                (slideInVertically(spring(1f, 300f)) { it * direction } + fadeIn(spring(stiffness = 300f)))
-                    .togetherWith(slideOutVertically(spring(1f, 300f)) { -it * direction } + fadeOut(spring(stiffness = 600f)))
-                    .using(SizeTransform(clip = false))
+                fadeIn(tween(180, delayMillis = 150))
+                    .togetherWith(fadeOut(tween(140)))
+                    .using(SizeTransform(clip = false) { _, _ -> snap() })
             },
             contentAlignment = Alignment.Center,
             label = "due",
         ) { value ->
-            BasicText("Due in ${value.month.label}", style = DueStyle)
+            BasicText(value, style = DueStyle)
         }
     }
 }
@@ -329,7 +341,7 @@ private fun ChargeList(
     val listState = rememberLazyListState()
     remember(resetKey) { Snapshot.withoutReadObservation { listState.requestScrollToItem(0) } }
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    LazyColumn(modifier.fillMaxWidth(), listState, contentPadding = PaddingValues(bottom = bottom + 12.dp)) {
+    LazyColumn(modifier.fillMaxWidth().fadingEdges(listState, bottom + 28.dp), listState, contentPadding = PaddingValues(bottom = bottom + 12.dp)) {
         if (groups.isEmpty()) {
             item(key = "empty") {
                 BasicText(
@@ -354,6 +366,29 @@ private fun ChargeList(
         }
     }
 }
+
+private fun Modifier.fadingEdges(state: LazyListState, bottomFade: Dp) = this
+    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        if (state.canScrollBackward) {
+            val fade = 26.dp.toPx()
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Transparent, Color.Black), endY = fade),
+                size = Size(size.width, fade),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        if (state.canScrollForward) {
+            val start = size.height - bottomFade.toPx()
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = start, endY = size.height),
+                topLeft = Offset(0f, start),
+                size = Size(size.width, size.height - start),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 
 @Composable
 private fun ChargeRow(group: ChargeGroup, today: LocalDate, modifier: Modifier = Modifier) {

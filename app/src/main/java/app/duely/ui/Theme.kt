@@ -19,6 +19,7 @@ object Palette {
     val Muted = Color(0xFF8A8A8E)
     val Faint = Color(0xFFC9C9CD)
     val Fill = Color(0xFFF2F2F4)
+    val Paid = Color(0xFF2FAE7A)
     val Danger = Color(0xFFE5342B)
 }
 

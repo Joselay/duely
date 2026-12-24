@@ -3,14 +3,15 @@
 A subscription calendar for Android. See what is due each month on a spiral-bound calendar with pages that curl as you flip them.
 
 <p>
-  <img src="docs/screenshot.png" width="270" alt="January 2027 with six subscriptions and a $73.96 total">
+  <img src="docs/screenshot.png" width="270" alt="December 2026 with today marked and paid subscriptions checked">
   <img src="docs/flip.gif" width="270" alt="Calendar page flipping from December to January">
 </p>
 
 ## Features
 
 - Page flip that follows your finger, by swipe or arrow
-- Rolling monthly total and logos that pop into place
+- Rolling total that shows what is left to pay this month
+- Today marked on the calendar, with a checkmark on renewals already paid
 - Several renewals on one day stack together, and tapping the day opens a list with their total
 - Monthly and yearly subscriptions
 - Upcoming list sorted by date, price or name

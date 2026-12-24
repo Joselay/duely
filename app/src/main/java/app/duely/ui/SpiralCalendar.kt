@@ -1,10 +1,14 @@
 package app.duely.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
@@ -34,7 +38,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -60,6 +69,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SpiralCalendar(
     startMonth: YearMonth,
+    today: LocalDate,
     subscriptions: List<Subscription>,
     flip: FlipState,
     popover: DayPopoverState,
@@ -88,6 +98,7 @@ fun SpiralCalendar(
                 MonthPage(
                     page = page,
                     month = month,
+                    today = today,
                     charges = charges,
                     flip = flip,
                     ink = ink,
@@ -99,7 +110,7 @@ fun SpiralCalendar(
                 )
             }
         }
-        SpiralRings(cardTop)
+        SpiralRings(flip, cardTop)
         CardGestures(
             startMonth = startMonth,
             subscriptions = subscriptions,
@@ -140,7 +151,8 @@ private fun CardStack(cardTop: Dp) {
 }
 
 @Composable
-private fun SpiralRings(cardTop: Dp) {
+private fun SpiralRings(flip: FlipState, cardTop: Dp) {
+    val curl = remember { PageCurl() }
     Spacer(
         Modifier.fillMaxSize().drawWithCache {
             val top = cardTop.toPx()
@@ -156,32 +168,50 @@ private fun SpiralRings(cardTop: Dp) {
                 startX = -wire / 2f,
                 endX = wire / 2f,
             )
+            val covered = Path()
             onDrawBehind {
-                for (ring in 0..11) {
-                    drawContext.transform.translate(first + pitch * ring, top)
-                    drawRoundRect(
-                        Color(0xFFB9B9BC),
-                        Offset(-hole / 2f, 2.dp.toPx()),
-                        Size(hole, hole),
-                        CornerRadius(hole / 2f),
-                    )
-                    drawRoundRect(
-                        Color(0xFF5C5C5F),
-                        Offset(-hole / 2f + 1.dp.toPx(), 3.5.dp.toPx()),
-                        Size(hole - 2.dp.toPx(), hole - 2.5.dp.toPx()),
-                        CornerRadius(hole / 2f),
-                    )
-                    drawRoundRect(
-                        metal,
-                        Offset(-wire / 2f, -10.5.dp.toPx()),
-                        Size(wire, 19.dp.toPx()),
-                        CornerRadius(wire / 2f),
-                    )
-                    drawContext.transform.translate(-first - pitch * ring, -top)
+                val progress = flip.position - flip.bottomPage
+                val height = CardHeight.toPx()
+                if (progress > 0f && progress < PageCurl.RingsReturn) {
+                    val outline = curl.outline(progress, height)
+                    covered.rewind()
+                    covered.moveTo(0f, top + outline.topLeft)
+                    covered.lineTo(size.width, top + outline.topRight)
+                    covered.lineTo(size.width, top + outline.foldRight)
+                    covered.lineTo(0f, top + outline.foldLeft)
+                    covered.close()
+                    clipPath(covered, ClipOp.Difference) { drawRings(first, pitch, top, wire, hole, metal) }
+                } else {
+                    drawRings(first, pitch, top, wire, hole, metal)
                 }
             }
         },
     )
+}
+
+private fun DrawScope.drawRings(first: Float, pitch: Float, top: Float, wire: Float, hole: Float, metal: Brush) {
+    for (ring in 0..11) {
+        translate(first + pitch * ring, top) {
+            drawRoundRect(
+                Color(0xFFB9B9BC),
+                Offset(-hole / 2f, 2.dp.toPx()),
+                Size(hole, hole),
+                CornerRadius(hole / 2f),
+            )
+            drawRoundRect(
+                Color(0xFF5C5C5F),
+                Offset(-hole / 2f + 1.dp.toPx(), 3.5.dp.toPx()),
+                Size(hole - 2.dp.toPx(), hole - 2.5.dp.toPx()),
+                CornerRadius(hole / 2f),
+            )
+            drawRoundRect(
+                metal,
+                Offset(-wire / 2f, -10.5.dp.toPx()),
+                Size(wire, 19.dp.toPx()),
+                CornerRadius(wire / 2f),
+            )
+        }
+    }
 }
 
 @Composable
@@ -264,12 +294,16 @@ private fun CardGestures(
 
 @Composable
 private fun ArrowTarget(label: String, modifier: Modifier, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val glow = animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 60 else 260), label = "arrow")
     Box(
         modifier
             .offset(y = 12.dp)
             .size(44.dp)
+            .drawBehind { drawCircle(Color.Black, 15.5.dp.toPx(), alpha = 0.09f * glow.value) }
             .clickable(
-                interactionSource = null,
+                interactionSource = interaction,
                 indication = null,
                 role = Role.Button,
                 onClick = onClick,

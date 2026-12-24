@@ -1,22 +1,15 @@
 package app.duely.ui
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
@@ -32,18 +25,11 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.util.lerp
 import app.duely.Brand
 import app.duely.Charge
 import app.duely.gridFor
+import java.time.LocalDate
 import java.time.YearMonth
-import kotlin.math.PI
-import kotlin.math.sin
-import kotlinx.coroutines.flow.first
-
-private const val RevealMillis = 1000
-private const val PopMillis = 460f
-private const val StaggerMillis = 55f
 
 private const val MaxStacked = 3
 
@@ -65,6 +51,7 @@ private val Tilts = floatArrayOf(-8f, -5f, -6f, 6f, -5f, 4f)
 fun MonthPage(
     page: Int,
     month: YearMonth,
+    today: LocalDate,
     charges: List<Charge>,
     flip: FlipState,
     ink: CalendarInk,
@@ -76,20 +63,6 @@ fun MonthPage(
     modifier: Modifier = Modifier,
 ) {
     val curl = remember { PageCurl() }
-    val reveal = remember { Animatable(0f) }
-    val isCurrent = flip.currentPage == page
-
-    LaunchedEffect(isCurrent) {
-        if (isCurrent) {
-            reveal.animateTo(1f, tween(RevealMillis, easing = LinearEasing))
-        } else {
-            snapshotFlow { flip.isMoving }.first { !it }
-            reveal.snapTo(0f)
-        }
-    }
-
-    Shade(page, flip, cardTop, modifier)
-
     val grid = remember(month) { gridFor(month) }
     val byDay = remember(charges) { charges.groupBy { it.date.dayOfMonth } }
 
@@ -146,16 +119,23 @@ fun MonthPage(
                             val inMonth = date.monthValue == month.monthValue
                             if (inMonth && byDay.containsKey(date.dayOfMonth)) continue
                             val text = ink.day(date.dayOfMonth)
+                            val center = Offset(geometry.columnX(cell % 7), geometry.rowY(cell / 7))
                             drawText(
                                 text,
                                 color = if (inMonth) Palette.Ink else Palette.Faint,
-                                topLeft = text.centeredAt(geometry.columnX(cell % 7), geometry.rowY(cell / 7)),
+                                topLeft = text.centeredAt(center.x, center.y),
                             )
+                            if (inMonth && date == today) {
+                                val other = openDay() != 0 && openDay() != date.dayOfMonth
+                                val shown = if (other) 1f - smoothstep(0f, 0.5f, openAmount()) else 1f
+                                if (shown > 0f) {
+                                    drawCircle(Palette.Ink, 15.5.dp.toPx(), center, alpha = shown)
+                                    drawText(text, Color.White, text.centeredAt(center.x, center.y), alpha = shown)
+                                }
+                            }
                         }
-                        val elapsed = reveal.value * RevealMillis
                         order.forEachIndexed { index, day ->
                             val cell = firstCell + day - 1
-                            val local = ((elapsed - index * StaggerMillis) / PopMillis).coerceIn(0f, 1f)
                             val press = if (pressedDay() == day) pressAmount() else 0f
                             val hidden = if (openDay() == day) smoothstep(0f, 0.3f, openAmount()) else 0f
                             if (hidden >= 1f) return@forEachIndexed
@@ -165,7 +145,8 @@ fun MonthPage(
                                 center = Offset(geometry.columnX(cell % 7), geometry.rowY(cell / 7)),
                                 side = geometry.stickerSide,
                                 tilt = Tilts[(index + day) % Tilts.size],
-                                progress = local,
+                                paid = month.atDay(day) < today,
+                                isToday = month.atDay(day) == today,
                                 press = press,
                                 hidden = hidden,
                                 ink = ink,
@@ -174,30 +155,6 @@ fun MonthPage(
                     }
                 }
             },
-    )
-}
-
-@Composable
-private fun Shade(page: Int, flip: FlipState, cardTop: Dp, modifier: Modifier) {
-    Spacer(
-        modifier.fillMaxSize().drawBehind {
-            val progress = flip.flipOf(page)
-            if (progress <= 0f || progress >= 1f) return@drawBehind
-            val margin = CardMargin.toPx()
-            val top = cardTop.toPx()
-            val strength = 0.22f * (1f - smoothstep(0.1f, 0.8f, progress))
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = strength),
-                    1f to Color.Black.copy(alpha = strength * 0.25f),
-                    startY = top,
-                    endY = top + CardHeight.toPx(),
-                ),
-                topLeft = Offset(margin, top),
-                size = Size(size.width - margin * 2f, CardHeight.toPx()),
-                cornerRadius = CornerRadius(CardCorner.toPx()),
-            )
-        },
     )
 }
 
@@ -226,30 +183,29 @@ private fun DrawScope.drawSticker(
     center: Offset,
     side: Float,
     tilt: Float,
-    progress: Float,
+    paid: Boolean,
+    isToday: Boolean,
     press: Float,
     hidden: Float,
     ink: CalendarInk,
 ) {
     val text = ink.day(day)
-    val pop = springOut(progress)
-    val slide = smoothstep(0f, 0.55f, progress)
     val visible = charges.take(MaxStacked)
     val slots = StackSlots[visible.lastIndex]
     val stacked = visible.size > 1
     val unit = density
 
-    if (pop > 0f) {
-        val zoom = pop * (1f + 0.16f * press) * (1f - hidden)
+    if (hidden < 1f) {
+        val zoom = (1f + 0.16f * press) * (1f - hidden)
         for (depth in visible.indices.reversed()) {
             val sub = visible[depth].subscription
             val slot = slots[depth]
             val tile = side * slot.scale
             val angle = if (stacked) slot.angle else tilt
             withTransform({
-                translate(center.x + slot.x * unit * pop, center.y + slot.y * unit)
+                translate(center.x + slot.x * unit, center.y + slot.y * unit)
                 scale(zoom, zoom, Offset.Zero)
-                rotate(angle - (1f - progress) * 40f - 8f * press, Offset.Zero)
+                rotate(angle - 8f * press, Offset.Zero)
             }) {
                 val half = tile / 2f
                 for (layer in 1..3) {
@@ -281,30 +237,39 @@ private fun DrawScope.drawSticker(
         }
     }
 
-    val shrink = lerp(1f, 0.72f, slide)
-    val x = center.x + 13.dp.toPx() * slide
-    val y = center.y + 12.5.dp.toPx() * slide
-    val halfWidth = text.size.width * shrink / 2f + 3.dp.toPx()
-    val halfHeight = 7.dp.toPx()
-    if (slide > 0f) {
-        drawRoundRect(
-            Color.White.copy(alpha = slide * (1f - hidden)),
-            Offset(x - halfWidth, y - halfHeight),
-            Size(halfWidth * 2f, halfHeight * 2f),
-            CornerRadius(6.dp.toPx()),
-        )
+    val solid = 1f - hidden
+    val shrink = 0.72f
+    val badge = Offset(center.x + (if (paid) 16f else 13.5f) * unit, center.y + 12.5f * unit)
+    val halfWidth = text.size.width * shrink / 2f + 3.2f * unit
+    val halfHeight = 6.8f * unit
+    val checkSpace = if (paid) 9.5f * unit else 0f
+    val pillTopLeft = Offset(badge.x - halfWidth - checkSpace, badge.y - halfHeight)
+    val pillSize = Size(halfWidth * 2f + checkSpace, halfHeight * 2f)
+    val rim = 0.7f * unit
+    drawRoundRect(
+        Color.Black.copy(alpha = 0.05f * solid),
+        Offset(pillTopLeft.x - rim, pillTopLeft.y - rim / 2f),
+        Size(pillSize.width + rim * 2f, pillSize.height + rim * 2f),
+        CornerRadius(6.4f * unit),
+    )
+    drawRoundRect(
+        (if (isToday) Palette.Ink else Color.White).copy(alpha = solid),
+        pillTopLeft,
+        pillSize,
+        CornerRadius(5.8f * unit),
+    )
+    if (paid) {
+        val x = badge.x - halfWidth - 3.6f * unit
+        val stroke = 1.3f * unit
+        val color = Palette.Paid.copy(alpha = solid)
+        val corner = Offset(x - 0.9f * unit, badge.y + 2.1f * unit)
+        drawLine(color, Offset(x - 3.2f * unit, badge.y - 0.1f * unit), corner, stroke, StrokeCap.Round)
+        drawLine(color, corner, Offset(x + 3.4f * unit, badge.y - 2.6f * unit), stroke, StrokeCap.Round)
     }
     withTransform({
-        translate(x, y)
+        translate(badge.x, badge.y)
         scale(shrink, shrink, Offset.Zero)
     }) {
-        drawText(text, topLeft = text.centeredAt(0f, 0f), alpha = (1f - sin(slide * PI.toFloat())) * (1f - hidden))
+        drawText(text, if (isToday) Color.White else Palette.Ink, text.centeredAt(0f, 0f), alpha = solid)
     }
-}
-
-private fun springOut(progress: Float): Float {
-    if (progress <= 0f) return 0f
-    if (progress >= 1f) return 1f
-    val decay = Math.pow(2.0, -9.0 * progress).toFloat()
-    return 1f - decay * sin((progress * 10f + 2.5f) * (2f * PI.toFloat()) / 10f)
 }

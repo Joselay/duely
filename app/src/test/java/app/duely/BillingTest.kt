@@ -68,4 +68,12 @@ class BillingTest {
         assertEquals(4698L, byDate.first().charges.totalCents())
         assertEquals(listOf("c", "b", "a", "d"), charges.groupedBy(SortOrder.PRICE).map { it.charges.single().subscription.id })
     }
+
+    @Test
+    fun remainingAmountCountsFromToday() {
+        val charges = sampleSubscriptions().chargesIn(YearMonth.of(2026, 12))
+        assertEquals("$58.97", formatCents(charges.dueFrom(LocalDate.of(2026, 12, 17)).totalCents()))
+        assertEquals("$17.99", formatCents(charges.dueFrom(LocalDate.of(2026, 12, 28)).totalCents()))
+        assertEquals("$0.00", formatCents(charges.dueFrom(LocalDate.of(2026, 12, 29)).totalCents()))
+    }
 }

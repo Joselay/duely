@@ -34,8 +34,10 @@ import androidx.compose.ui.FrameRateCategory
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -145,6 +147,8 @@ fun DayPopover(
                     scaleY = zoom
                     translationX = frame.leftAt(progress) - frame.left
                     translationY = frame.nearAt(progress) - frame.nearAt(1f)
+                    val blur = 7.dp.toPx() * (1f - smoothstep(0.62f, 0.96f, progress))
+                    renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Decal) else null
                 }
                 .pointerInput(Unit) { detectTapGestures { } },
         ) {
