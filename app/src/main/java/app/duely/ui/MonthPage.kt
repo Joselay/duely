@@ -45,6 +45,20 @@ private const val RevealMillis = 1000
 private const val PopMillis = 460f
 private const val StaggerMillis = 55f
 
+private const val MaxStacked = 3
+
+private class StackSlot(val x: Float, val y: Float, val angle: Float, val scale: Float)
+
+private val StackSlots = listOf(
+    listOf(StackSlot(-2f, -2.5f, 0f, 1f)),
+    listOf(StackSlot(-5f, -2f, -10f, 0.88f), StackSlot(4.5f, -3f, 9f, 0.84f)),
+    listOf(
+        StackSlot(-6.5f, -2f, -12f, 0.88f),
+        StackSlot(0.5f, -3f, 2f, 0.86f),
+        StackSlot(6.5f, -2.5f, 12f, 0.8f),
+    ),
+)
+
 private val Tilts = floatArrayOf(-8f, -5f, -6f, 6f, -5f, 4f)
 
 @Composable
@@ -57,6 +71,8 @@ fun MonthPage(
     cardTop: Dp,
     pressedDay: () -> Int,
     pressAmount: () -> Float,
+    openDay: () -> Int,
+    openAmount: () -> Float,
     modifier: Modifier = Modifier,
 ) {
     val curl = remember { PageCurl() }
@@ -141,6 +157,8 @@ fun MonthPage(
                             val cell = firstCell + day - 1
                             val local = ((elapsed - index * StaggerMillis) / PopMillis).coerceIn(0f, 1f)
                             val press = if (pressedDay() == day) pressAmount() else 0f
+                            val hidden = if (openDay() == day) smoothstep(0f, 0.3f, openAmount()) else 0f
+                            if (hidden >= 1f) return@forEachIndexed
                             drawSticker(
                                 charges = byDay.getValue(day),
                                 day = day,
@@ -149,6 +167,7 @@ fun MonthPage(
                                 tilt = Tilts[(index + day) % Tilts.size],
                                 progress = local,
                                 press = press,
+                                hidden = hidden,
                                 ink = ink,
                             )
                         }
@@ -209,34 +228,46 @@ private fun DrawScope.drawSticker(
     tilt: Float,
     progress: Float,
     press: Float,
+    hidden: Float,
     ink: CalendarInk,
 ) {
     val text = ink.day(day)
     val pop = springOut(progress)
     val slide = smoothstep(0f, 0.55f, progress)
-    val iconCenter = Offset(center.x - 2.dp.toPx(), center.y - 2.5.dp.toPx())
-    val fanX = 4.dp.toPx()
-    val fanY = 3.dp.toPx()
-    val visible = charges.take(2)
+    val visible = charges.take(MaxStacked)
+    val slots = StackSlots[visible.lastIndex]
+    val stacked = visible.size > 1
+    val unit = density
 
     if (pop > 0f) {
-        val zoom = pop * (1f + 0.16f * press)
+        val zoom = pop * (1f + 0.16f * press) * (1f - hidden)
         for (depth in visible.indices.reversed()) {
             val sub = visible[depth].subscription
-            val spread = depth * 14f
+            val slot = slots[depth]
+            val tile = side * slot.scale
+            val angle = if (stacked) slot.angle else tilt
             withTransform({
-                translate(iconCenter.x + depth * fanX, iconCenter.y - depth * fanY)
+                translate(center.x + slot.x * unit * pop, center.y + slot.y * unit)
                 scale(zoom, zoom, Offset.Zero)
-                rotate(tilt + spread - (1f - progress) * 40f - 8f * press, Offset.Zero)
+                rotate(angle - (1f - progress) * 40f - 8f * press, Offset.Zero)
             }) {
-                val half = side / 2f
+                val half = tile / 2f
                 for (layer in 1..3) {
                     val grow = layer * 0.8f.dp.toPx()
                     drawRoundRect(
                         Color.Black.copy(alpha = 0.045f),
                         Offset(-half - grow, -half - grow + 1.5.dp.toPx()),
-                        Size(side + grow * 2f, side + grow * 2f),
-                        CornerRadius(side * 0.27f + grow),
+                        Size(tile + grow * 2f, tile + grow * 2f),
+                        CornerRadius(tile * 0.27f + grow),
+                    )
+                }
+                if (stacked) {
+                    val rim = 1.1f * unit
+                    drawRoundRect(
+                        Color.White,
+                        Offset(-half - rim, -half - rim),
+                        Size(tile + rim * 2f, tile + rim * 2f),
+                        CornerRadius(tile * 0.27f + rim),
                     )
                 }
                 drawBrand(
@@ -244,7 +275,7 @@ private fun DrawScope.drawSticker(
                     sub.name,
                     if (sub.brand == Brand.CUSTOM) ink.initial(sub.name) else null,
                     Offset(-half, -half),
-                    side,
+                    tile,
                 )
             }
         }
@@ -257,7 +288,7 @@ private fun DrawScope.drawSticker(
     val halfHeight = 7.dp.toPx()
     if (slide > 0f) {
         drawRoundRect(
-            Color.White.copy(alpha = slide),
+            Color.White.copy(alpha = slide * (1f - hidden)),
             Offset(x - halfWidth, y - halfHeight),
             Size(halfWidth * 2f, halfHeight * 2f),
             CornerRadius(6.dp.toPx()),
@@ -267,7 +298,7 @@ private fun DrawScope.drawSticker(
         translate(x, y)
         scale(shrink, shrink, Offset.Zero)
     }) {
-        drawText(text, topLeft = text.centeredAt(0f, 0f), alpha = 1f - sin(slide * PI.toFloat()))
+        drawText(text, topLeft = text.centeredAt(0f, 0f), alpha = (1f - sin(slide * PI.toFloat())) * (1f - hidden))
     }
 }
 

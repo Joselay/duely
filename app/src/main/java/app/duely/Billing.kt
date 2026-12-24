@@ -22,6 +22,8 @@ data class Subscription(
 
 data class Charge(val subscription: Subscription, val date: LocalDate)
 
+data class ChargeGroup(val date: LocalDate, val charges: List<Charge>)
+
 data class MonthGrid(val firstDay: LocalDate, val rows: Int)
 
 fun Subscription.chargeIn(month: YearMonth): LocalDate? {
@@ -32,12 +34,21 @@ fun Subscription.chargeIn(month: YearMonth): LocalDate? {
 
 fun List<Subscription>.chargesIn(month: YearMonth): List<Charge> =
     mapNotNull { sub -> sub.chargeIn(month)?.let { Charge(sub, it) } }
-        .sortedWith(compareBy({ it.date }, { it.subscription.name }))
+        .sortedBy { it.date }
 
 fun List<Charge>.sortedBy(order: SortOrder): List<Charge> = when (order) {
-    SortOrder.DATE -> sortedWith(compareBy({ it.date }, { it.subscription.name }))
+    SortOrder.DATE -> sortedBy { it.date }
     SortOrder.PRICE -> sortedWith(compareBy({ -it.subscription.cents }, { it.subscription.name }))
     SortOrder.NAME -> sortedBy { it.subscription.name.lowercase() }
+}
+
+fun List<Charge>.groupedBy(order: SortOrder): List<ChargeGroup> {
+    val sorted = sortedBy(order)
+    return if (order == SortOrder.DATE) {
+        sorted.groupBy { it.date }.map { (date, charges) -> ChargeGroup(date, charges) }
+    } else {
+        sorted.map { ChargeGroup(it.date, listOf(it)) }
+    }
 }
 
 fun List<Charge>.totalCents(): Long = sumOf { it.subscription.cents }

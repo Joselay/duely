@@ -11,6 +11,7 @@ A subscription calendar for Android. See what is due each month on a spiral-boun
 
 - Page flip that follows your finger, by swipe or arrow
 - Rolling monthly total and logos that pop into place
+- Several renewals on one day stack together, and tapping the day opens a list with their total
 - Monthly and yearly subscriptions
 - Upcoming list sorted by date, price or name
 - Monthly average and yearly totals

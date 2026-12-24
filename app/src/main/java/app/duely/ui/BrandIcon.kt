@@ -1,10 +1,13 @@
 package app.duely.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -25,9 +28,11 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.duely.Brand
 import app.duely.BrandGlyphs
+import app.duely.Subscription
 
 private const val Unit24 = 24f
 
@@ -164,6 +169,33 @@ fun BrandIcon(brand: Brand, name: String, side: Dp, modifier: Modifier = Modifie
     }
     Canvas(modifier.size(side)) {
         drawBrand(brand, name, initial, Offset.Zero, size.minDimension)
+    }
+}
+
+@Composable
+fun StackedIcon(subscriptions: List<Subscription>, side: Dp, modifier: Modifier = Modifier) {
+    val visible = subscriptions.take(3)
+    val tile = side * 0.72f
+    val step = (side - tile) / (visible.size - 1).coerceAtLeast(1)
+    Box(modifier.size(side)) {
+        for (depth in visible.indices.reversed()) {
+            val sub = visible[depth]
+            Box(
+                Modifier
+                    .offset(step * depth, side - tile - step * depth)
+                    .drawBehind {
+                        val rim = 1.1.dp.toPx()
+                        drawRoundRect(
+                            Color.White,
+                            Offset(-rim, -rim),
+                            Size(size.width + rim * 2f, size.height + rim * 2f),
+                            CornerRadius(size.width * 0.27f + rim),
+                        )
+                    },
+            ) {
+                BrandIcon(sub.brand, sub.name, tile)
+            }
+        }
     }
 }
 

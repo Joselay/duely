@@ -62,11 +62,13 @@ fun SpiralCalendar(
     startMonth: YearMonth,
     subscriptions: List<Subscription>,
     flip: FlipState,
+    popover: DayPopoverState,
+    ink: CalendarInk,
     cardTop: Dp,
     onDayClick: (LocalDate) -> Unit,
+    onDayLongClick: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val ink = rememberCalendarInk()
     val haptics = LocalHapticFeedback.current
     var pressedDay by remember { mutableIntStateOf(0) }
     val press = remember { Animatable(0f) }
@@ -92,6 +94,8 @@ fun SpiralCalendar(
                     cardTop = cardTop,
                     pressedDay = { if (page == flip.currentPage) pressedDay else 0 },
                     pressAmount = { press.value },
+                    openDay = { popover.date?.takeIf { page == flip.currentPage }?.dayOfMonth ?: 0 },
+                    openAmount = { popover.progress },
                 )
             }
         }
@@ -109,6 +113,10 @@ fun SpiralCalendar(
                 }
             },
             onDayClick = onDayClick,
+            onDayLongClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                onDayLongClick(it)
+            },
         )
     }
 }
@@ -184,11 +192,13 @@ private fun CardGestures(
     cardTop: Dp,
     onPressDay: (Int, kotlinx.coroutines.CoroutineScope) -> Unit,
     onDayClick: (LocalDate) -> Unit,
+    onDayLongClick: (LocalDate) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val month = startMonth.plusMonths(flip.currentPage.toLong())
     val currentMonth by rememberUpdatedState(month)
     val dayClick by rememberUpdatedState(onDayClick)
+    val dayLongClick by rememberUpdatedState(onDayLongClick)
     val pressDay by rememberUpdatedState(onPressDay)
     val charges = remember(subscriptions, month) { subscriptions.chargesIn(month) }
 
@@ -225,20 +235,26 @@ private fun CardGestures(
                 }
             }
             .pointerInput(flip) {
-                detectTapGestures { point ->
-                    val shown = currentMonth
-                    val grid = gridFor(shown)
+                fun dateAt(point: Offset): LocalDate? {
+                    val grid = gridFor(currentMonth)
                     val cell = CalendarGeometry(this, size.width.toFloat(), grid.rows).cellAt(point)
-                        ?: return@detectTapGestures
-                    val date = grid.firstDay.plusDays(cell.toLong())
-                    val target = YearMonth.from(date)
-                    if (target == shown) {
-                        pressDay(date.dayOfMonth, scope)
-                        dayClick(date)
-                    } else {
-                        flip.flipBy(if (target > shown) 1 else -1)
-                    }
+                    return cell?.let { grid.firstDay.plusDays(it.toLong()) }
                 }
+                detectTapGestures(
+                    onLongPress = { point ->
+                        dateAt(point)?.takeIf { YearMonth.from(it) == currentMonth }?.let(dayLongClick)
+                    },
+                    onTap = { point ->
+                        val date = dateAt(point) ?: return@detectTapGestures
+                        val target = YearMonth.from(date)
+                        if (target == currentMonth) {
+                            pressDay(date.dayOfMonth, scope)
+                            dayClick(date)
+                        } else {
+                            flip.flipBy(if (target > currentMonth) 1 else -1)
+                        }
+                    },
+                )
             },
     ) {
         ArrowTarget("Previous month", Modifier.align(Alignment.TopEnd).offset(x = (-49).dp)) { flip.flipBy(-1) }

@@ -54,4 +54,18 @@ class BillingTest {
         assertNull(parseCents("abc"))
         assertEquals("$1,234.05", formatCents(123405))
     }
+
+    @Test
+    fun sameDayChargesGroupOnlyWhenSortedByDate() {
+        val month = YearMonth.of(2027, 1)
+        val subs = listOf("a" to 1299L, "b" to 1600L, "c" to 1799L, "d" to 1199L).map { (id, cents) ->
+            Subscription(id, id, Brand.CUSTOM, cents, LocalDate.of(2026, 1, if (id == "d") 28 else 24), Cycle.MONTHLY)
+        }
+        val charges = subs.chargesIn(month)
+        val byDate = charges.groupedBy(SortOrder.DATE)
+        assertEquals(listOf(3, 1), byDate.map { it.charges.size })
+        assertEquals(listOf("a", "b", "c"), byDate.first().charges.map { it.subscription.id })
+        assertEquals(4698L, byDate.first().charges.totalCents())
+        assertEquals(listOf("c", "b", "a", "d"), charges.groupedBy(SortOrder.PRICE).map { it.charges.single().subscription.id })
+    }
 }

@@ -59,13 +59,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.duely.Charge
+import app.duely.ChargeGroup
 import app.duely.SortOrder
 import app.duely.Subscription
 import app.duely.SubscriptionsViewModel
 import app.duely.chargesIn
 import app.duely.formatCents
-import app.duely.sortedBy
+import app.duely.groupedBy
 import app.duely.totalCents
 import java.time.LocalDate
 import java.time.YearMonth
@@ -75,6 +75,7 @@ import java.util.Locale
 private val BarHeight = 56.dp
 private val HeaderHeight = 211.dp
 private val RowDate = DateTimeFormatter.ofPattern("EEEE, MMM d", Locale.US)
+private val ShortDate = DateTimeFormatter.ofPattern("MMM d", Locale.US)
 
 private val TitleStyle = textStyle(17.sp, FontWeight.SemiBold)
 private val DueStyle = textStyle(14.sp, color = Palette.Muted)
@@ -83,6 +84,12 @@ private val PillStyle = textStyle(13.sp, FontWeight.Medium, Color(0xFF6A6A6E))
 private val NameStyle = textStyle(15.sp, FontWeight.SemiBold)
 private val DateStyle = textStyle(13.sp, color = Palette.Muted)
 private val PriceStyle = textStyle(16.sp, FontWeight.SemiBold)
+
+private fun rowDate(date: LocalDate, today: LocalDate): String = when (date) {
+    today -> "Today, ${ShortDate.format(date)}"
+    today.plusDays(1) -> "Tomorrow, ${ShortDate.format(date)}"
+    else -> RowDate.format(date)
+}
 
 private sealed interface Sheet {
     data class Edit(val subscription: Subscription) : Sheet
@@ -95,6 +102,8 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onExit: () -> Unit) {
     val today = remember { LocalDate.now() }
     val startMonth = remember { YearMonth.from(today) }
     val flip = rememberFlipState()
+    val popover = rememberDayPopoverState()
+    val ink = rememberCalendarInk()
     val subscriptions = viewModel.subscriptions
     var sheet by remember { mutableStateOf<Sheet?>(null) }
 
@@ -102,11 +111,20 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onExit: () -> Unit) {
     val charges = remember(subscriptions, month) { subscriptions.chargesIn(month) }
     val listed = remember(charges, viewModel.sortOrder) {
         val relevant = if (month == startMonth) charges.filter { it.date >= today } else charges
-        relevant.sortedBy(viewModel.sortOrder)
+        relevant.groupedBy(viewModel.sortOrder)
     }
 
     val statusBar = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val cardTop = statusBar + HeaderHeight
+
+    fun openDay(date: LocalDate) {
+        val due = subscriptions.chargesIn(YearMonth.from(date)).filter { it.date == date }
+        when (due.size) {
+            0 -> sheet = Sheet.Add(date)
+            1 -> sheet = Sheet.Edit(due.first().subscription)
+            else -> popover.open(date)
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(Color.White)) {
         Box(Modifier.fillMaxWidth().height(cardTop + CardHeight + 24.dp)) {
@@ -121,11 +139,11 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onExit: () -> Unit) {
                 startMonth = startMonth,
                 subscriptions = subscriptions,
                 flip = flip,
+                popover = popover,
+                ink = ink,
                 cardTop = cardTop,
-                onDayClick = { date ->
-                    val charge = subscriptions.chargesIn(YearMonth.from(date)).firstOrNull { it.date == date }
-                    sheet = charge?.let { Sheet.Edit(it.subscription) } ?: Sheet.Add(date)
-                },
+                onDayClick = ::openDay,
+                onDayLongClick = { sheet = Sheet.Add(it) },
                 modifier = Modifier.matchParentSize(),
             )
         }
@@ -138,8 +156,29 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onExit: () -> Unit) {
             SortPill(viewModel.sortOrder) { viewModel.sortOrder = it }
         }
         Spacer(Modifier.height(10.dp))
-        ChargeList(listed, resetKey = month to viewModel.sortOrder, onClick = { sheet = Sheet.Edit(it) }, modifier = Modifier.weight(1f))
+        ChargeList(
+            groups = listed,
+            today = today,
+            resetKey = month to viewModel.sortOrder,
+            onClick = { group ->
+                if (group.charges.size > 1) popover.open(group.date) else sheet = Sheet.Edit(group.charges.first().subscription)
+            },
+            modifier = Modifier.weight(1f),
+        )
     }
+
+    DayPopover(
+        state = popover,
+        charges = remember(subscriptions, popover.date) {
+            popover.date?.let { date -> subscriptions.chargesIn(YearMonth.from(date)).filter { it.date == date } }.orEmpty()
+        },
+        ink = ink,
+        cardTop = cardTop,
+        onSelect = {
+            popover.close()
+            sheet = Sheet.Edit(it)
+        },
+    )
 
     when (val open = sheet) {
         is Sheet.Edit -> EditSheet(
@@ -281,16 +320,17 @@ private fun SortPill(selected: SortOrder, onSelect: (SortOrder) -> Unit) {
 
 @Composable
 private fun ChargeList(
-    charges: List<Charge>,
+    groups: List<ChargeGroup>,
+    today: LocalDate,
     resetKey: Any,
-    onClick: (Subscription) -> Unit,
+    onClick: (ChargeGroup) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
     remember(resetKey) { Snapshot.withoutReadObservation { listState.requestScrollToItem(0) } }
     val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     LazyColumn(modifier.fillMaxWidth(), listState, contentPadding = PaddingValues(bottom = bottom + 12.dp)) {
-        if (charges.isEmpty()) {
+        if (groups.isEmpty()) {
             item(key = "empty") {
                 BasicText(
                     "Nothing due",
@@ -299,41 +339,52 @@ private fun ChargeList(
                 )
             }
         }
-        items(charges, key = { it.subscription.id }) { charge ->
+        items(groups, key = { group -> group.charges.joinToString("+") { it.subscription.id } }) { group ->
             ChargeRow(
-                charge,
+                group,
+                today,
                 Modifier
                     .animateItem(
                         fadeInSpec = spring(stiffness = 300f),
                         placementSpec = spring(0.82f, 320f),
                         fadeOutSpec = spring(stiffness = 700f),
                     )
-                    .clickable { onClick(charge.subscription) },
+                    .clickable { onClick(group) },
             )
         }
     }
 }
 
 @Composable
-private fun ChargeRow(charge: Charge, modifier: Modifier = Modifier) {
-    val sub = charge.subscription
+private fun ChargeRow(group: ChargeGroup, today: LocalDate, modifier: Modifier = Modifier) {
+    val first = group.charges.first().subscription
+    val count = group.charges.size
     Row(
         modifier.fillMaxWidth().height(48.dp).padding(horizontal = CardMargin),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BrandIcon(sub.brand, sub.name, 34.dp)
+        if (count > 1) {
+            StackedIcon(group.charges.map { it.subscription }, 34.dp)
+        } else {
+            BrandIcon(first.brand, first.name, 34.dp)
+        }
         Spacer(Modifier.width(11.dp))
         Column(Modifier.weight(1f)) {
-            BasicText(sub.name, style = NameStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            BasicText(
+                if (count > 1) "$count subscriptions" else first.name,
+                style = NameStyle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             AnimatedContent(
-                targetState = charge.date,
+                targetState = group.date,
                 transitionSpec = { fadeIn(spring(stiffness = 300f)) togetherWith fadeOut(spring(stiffness = 600f)) },
                 label = "date",
             ) { date ->
-                BasicText(RowDate.format(date), style = DateStyle)
+                BasicText(rowDate(date, today), style = DateStyle)
             }
         }
         Spacer(Modifier.width(12.dp))
-        BasicText(formatCents(sub.cents), style = PriceStyle)
+        BasicText(formatCents(group.charges.totalCents()), style = PriceStyle)
     }
 }
