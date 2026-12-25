@@ -32,7 +32,14 @@ The app starts with sample subscriptions that you can edit or delete. Prices are
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Release builds are signed with your local debug key, which is fine for personal use but not for publishing to a store.
+Release builds are signed with your local debug key unless you point Gradle at your own keystore. To sign with a release key, create a keystore with a key named `duely` and add this to `~/.gradle/gradle.properties`:
+
+```properties
+duely.keystore=/path/to/duely-release.jks
+duely.keystore.password=your-password
+```
+
+Keep the keystore and its password backed up. Android only installs an update over an existing app when both are signed with the same key.
 
 ## Tests
 

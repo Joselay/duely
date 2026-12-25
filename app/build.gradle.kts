@@ -3,6 +3,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+val keystore = providers.gradleProperty("duely.keystore").orNull
+
 android {
     namespace = "app.duely"
     compileSdk {
@@ -15,10 +17,22 @@ android {
         applicationId = "app.duely"
         minSdk = 36
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         ndk {
             abiFilters += "arm64-v8a"
+        }
+    }
+
+    signingConfigs {
+        if (keystore != null) {
+            create("release") {
+                val password = providers.gradleProperty("duely.keystore.password").get()
+                storeFile = file(keystore)
+                storePassword = password
+                keyAlias = "duely"
+                keyPassword = password
+            }
         }
     }
 
@@ -27,7 +41,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
