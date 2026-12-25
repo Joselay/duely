@@ -4,7 +4,14 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M54,27h3v2h2v3h-1v-2h-3v-1h1v-1h-2zM52,28h2v1h-2zM49,29h2v1h-1v1h-1zM54,30h1v1h-1zM48,31h1v3h-4v1h-2v1h-1v1h-1v1h-1v1h-1v2h-1v2h-1v2h-1v-3h1v-2h1v-2h1v-1h1v-1h1v-1h1v-1h2v-1h4zM53,31h1v1h-1zM57,32h1v1h-1zM58,33h5v1h2v1h1v1h1v1h1v1h1v2h1v2h1v3h-1v-2h-1v-2h-1v-2h-1v-1h-1v-1h-1v-1h-1v-1h-2v-1h-4zM43,41h4v1h1v5h-1v1h-4v-1h-1v-5h1v2h2v-2h-2zM60,41h4v1h1v5h-1v1h-4v-1h-1v-5h1v2h2v-2h-2zM35,45h1v3h-1zM51,45h5v1h-5zM71,45h1v3h-1zM49,46h2v1h-2zM56,46h2v1h-2zM48,47h1v1h-1zM58,47h1v1h-1zM34,48h1v5h-1zM47,48h1v2h-1zM59,48h1v2h-1zM72,48h1v5h-1zM51,49h5v1h3v1h-1v2h-1v1h-1v-2h-5v2h-1v-1h-1v-2h-1v-1h3zM35,53h1v2h-1zM71,53h1v2h-1zM47,54h2v1h-2zM51,54h5v1h-5zM58,54h2v1h-2zM36,55h1v1h1v1h-2v1h-1v1h-1v2h-1v-3h1v-1h1v-1h1zM46,55h1v3h1v-1h1v-2h1v1h7v-1h1v2h1v1h1v-3h1v1h1v1h1v3h-1v4h-1v-3h-15v3h-1v-4h-1v-3h1v-1h1zM70,55h1v1h1v1h1v1h1v3h-1v-2h-1v-1h-1v-1h-2v-1h1zM39,58h3v1h-3zM65,58h3v1h-3zM32,61h1v5h-1zM74,61h1v5h-1zM47,62h3v2h-3zM52,62h3v2h-3zM57,62h3v2h-3zM44,64h1v3h-1v5h19v-5h-1v-3h1v2h1v1h2v1h3v1h-4v-1h-1v5h-1v1h-19v-1h-1v-5h-1v1h-4v-1h3v-1h2v-1h1zM47,65h3v2h-3zM52,65h3v2h-3zM57,65h3v2h-3zM33,66h1v2h-1zM73,66h1v2h-1zM34,68h1v2h-1zM47,68h3v2h-3zM52,68h3v2h-3zM57,68h3v2h-3zM72,68h1v2h-1zM35,70h1v2h-1zM71,70h1v2h-1zM36,72h1v1h-1zM70,72h1v1h-1zM37,73h1v1h-1zM69,73h1v1h-1zM38,74h2v1h4v1h-3v1h-1v2h-1v-4h-1zM67,74h2v1h-1v4h-1v-2h-1v-1h-3v-1h4zM44,76h3v1h-3zM60,76h3v1h-3zM48,77h2v1h7v-1h2v1h-1v1h2v1h5v-1h2v1h-1v1h-7v-1h-2v-1h-7v1h-2v1h-7v-1h-1v-1h2v1h5v-1h2v-1h-1z" />
+    <group
+        android:scaleX="0.0703125"
+        android:scaleY="0.0703125"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M64,1300V616C64,442 180,326 354,326H670C844,326 960,442 960,616V1300ZM278,228A52,52 0 0 1 382,228V238A52,52 0 0 1 278,238ZM642,228A52,52 0 0 1 746,228V238A52,52 0 0 1 642,238ZM213,600C213,589 219,584 229,584H423C433,584 439,589 439,600C439,665.6 391.54,704 326,704C260.46,704 213,665.6 213,600ZM585,600C585,589 591,584 601,584H795C805,584 811,589 811,600C811,665.6 763.54,704 698,704C632.46,704 585,665.6 585,600ZM564.39,685.17A56.5,56.5 0 0 1 459.61,685.17A12.5,12.5 0 0 1 482.79,675.8A31.5,31.5 0 0 0 541.21,675.8A12.5,12.5 0 0 1 564.39,685.17Z" />
+    </group>
 </vector>

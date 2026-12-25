@@ -1,40 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#2B1414"
-        android:pathData="M54,27h3v2h2v3h-1v1h5v1h2v1h1v1h1v1h1v1h1v2h1v2h1v3h1v3h1v5h-1v2h-1v1h1v1h1v1h1v3h1v5h-1v2h-1v2h-1v2h-1v1h-1v1h-1v1h-1v4h-1v1h-1v1h-7v-1h-2v-1h-7v1h-2v1h-7v-1h-1v-1h-1v-4h-1v-1h-1v-1h-1v-1h-1v-2h-1v-2h-1v-2h-1v-5h1v-3h1v-1h1v-1h1v-1h-1v-2h-1v-5h1v-3h1v-3h1v-2h1v-2h1v-1h1v-1h1v-1h1v-1h2v-1h4v-2h1v-2h3v-1h2z" />
-    <path
-        android:fillColor="#FFB000"
-        android:pathData="M54,28h2v1h-1v1h-1v1h-1v1h1v-1h1v-1h3v2h-1v1h1v1h4v1h2v1h1v1h1v1h1v1h1v2h1v2h1v2h1v3h1v5h-1v2h-1v1h-1v1h2v1h1v1h1v2h1v5h-1v2h-1v2h-1v2h-1v1h-1v1h-2v1h-4v1h-3v1h3v-1h3v1h1v2h-2v1h-5v-1h-2v-1h1v-1h-2v1h-7v-1h-2v1h1v1h-2v1h-5v-1h-2v-2h1v-1h3v1h3v-1h-3v-1h-4v-1h-2v-1h-1v-1h-1v-2h-1v-2h-1v-2h-1v-5h1v-2h1v-1h1v-1h2v-1h-1v-1h-1v-2h-1v-5h1v-3h1v-2h1v-2h1v-2h1v-1h1v-1h1v-1h1v-1h2v-1h4v-3h1v-1h1v-1h3zM43,41v1h-1v5h1v1h4v2h1v1h1v2h1v1h1v1h5v-1h1v-1h1v-2h1v-1h1v-2h4v-1h1v-5h-1v-1h-4v1h-1v5h-1v-1h-2v-1h-5v1h-2v1h-1v-5h-1v-1zM43,42h2v2h-2zM60,42h2v2h-2zM51,46h5v1h2v1h1v2h-3v-1h-5v1h-3v-2h1v-1h2zM47,47h1v1h-1zM59,47h1v1h-1zM51,50h5v1h1v2h-1v1h-5v-1h-1v-2h1zM47,54v1h-1v1h-1v1h-1v3h1v4h-1v2h-1v1h-2v1h-3v1h4v-1h1v5h1v1h19v-1h1v-5h1v1h4v-1h-3v-1h-2v-1h-1v-2h-1v-4h1v-3h-1v-1h-1v-1h-1v-1h-2v1h-1v1h-7v-1h-1v-1zM47,55h2v3h-2zM58,55h2v3h-2zM45,57h1v1h1v1h2v-1h1v-1h7v1h1v1h2v-1h1v-1h1v3h-1v4h1v3h1v6h-19v-6h1v-3h1v-4h-1zM39,58v1h3v-1zM65,58v1h3v-1z" />
-    <path
-        android:fillColor="#FFE135"
-        android:pathData="M54,28h2v1h-1v1h-1v1h-1v1h1v-1h1v-1h3v1h-1v1h-1v1h-2v1h1v1h2v-2h1v1h4v1h1v1h1v1h1v1h1v1h1v4h1v2h1v3h1v4h-1v1h-1v2h-1v1h2v1h1v1h1v1h1v2h1v1h-1v1h1v1h-1v1h-2v1h-1v1h-3v-2h-2v-1h-2v-4h1v-3h-1v-1h-1v-1h-1v-1h-2v1h-1v1h-7v-1h-1v-1h-2v1h-1v1h-1v1h-1v3h1v4h-2v1h-2v2h-3v-1h-1v-1h-2v-1h-1v-1h-1v-2h1v-2h1v-1h1v-1h2v-1h-1v-1h-1v-2h-1v-5h1v-3h1v-2h1v-2h1v-2h1v-1h1v-1h1v-1h1v-1h2v-1h4v-3h1v-1h1v-1h3zM43,41v1h-1v5h1v1h4v2h1v1h1v2h1v1h1v1h5v-1h1v-1h1v-2h1v-1h1v-2h4v-1h1v-5h-1v-1h-4v1h-1v5h-1v-1h-2v-1h-5v1h-2v1h-1v-5h-1v-1zM43,42h2v2h-2zM60,42h2v2h-2zM51,46h5v1h2v1h1v2h-3v-1h-5v1h-3v-2h1v-1h2zM47,47h1v1h-1zM59,47h1v1h-1zM51,50h5v1h1v2h-1v1h-5v-1h-1v-2h1zM47,55h2v3h-2zM58,55h2v3h-2zM45,57h1v1h1v1h2v-1h1v-1h7v1h1v1h2v-1h1v-1h1v3h-1v4h1v3h1v6h-19v-6h1v-3h1v-4h-1zM39,58v1h3v-1zM65,58v1h3v-1zM42,68h1v5h1v1h19v-1h1v-5h1v1h4v3h-1v1h-1v1h-3v1h-4v1h-13v-1h-4v-1h-3v-1h-1v-1h-1v-3h4zM41,76h3v1h4v1h1v1h-2v1h-5v-1h-2v-2h1zM63,76h3v1h1v2h-2v1h-5v-1h-2v-1h1v-1h4z" />
-    <path
-        android:fillColor="#F06A0A"
-        android:pathData="M43,42h2v2h-2zM60,42h2v2h-2zM51,46h5v1h2v1h1v2h-3v-1h-5v1h-3v-2h1v-1h2zM39,49h3v1h1v2h-1v1h-3v-1h-1v-2h1zM65,49h3v1h1v2h-1v1h-3v-1h-1v-2h1zM51,50h5v1h1v2h-1v1h-5v-1h-1v-2h1zM47,55h2v3h-2zM58,55h2v3h-2zM45,57h1v1h1v1h2v-1h1v-1h7v1h1v1h2v-1h1v-1h1v3h-1v4h1v3h1v6h-19v-6h1v-3h1v-4h-1zM41,76h3v1h4v1h1v1h-2v1h-5v-1h-2v-2h1zM63,76h3v1h1v2h-2v1h-5v-1h-2v-1h1v-1h4z" />
-    <path
-        android:fillColor="#FF9326"
-        android:pathData="M43,42h2v2h-2zM60,42h2v2h-2zM51,46h5v1h2v1h1v1h-11v-1h1v-1h2zM39,49h3v1h1v2h-1v1h-3v-1h-1v-2h1zM65,49h3v1h1v2h-1v1h-3v-1h-1v-2h1zM51,50h5v1h1v2h-1v1h-5v-1h-1v-2h1zM47,55h2v3h-2zM58,55h2v3h-2zM45,57h1v1h1v1h2v-1h1v-1h7v1h1v1h2v-1h1v-1h1v3h-1v4h1v3h1v6h-19v-6h1v-3h1v-4h-1zM41,76h3v1h4v1h-2v1h-4v-1h-2v-1h1zM63,76h3v1h1v1h-2v1h-4v-1h-2v-1h4z" />
-    <path
-        android:fillColor="#FF8A66"
-        android:pathData="M43,42h2v2h-2zM60,42h2v2h-2zM39,49h3v1h1v2h-1v1h-3v-1h-1v-2h1zM65,49h3v1h1v2h-1v1h-3v-1h-1v-2h1zM51,50h5v1h1v2h-1v1h-5v-1h-1v-2h1zM47,55h2v3h-2zM58,55h2v3h-2zM45,57h1v1h1v1h2v-1h1v-1h7v1h1v1h2v-1h1v-1h1v3h-1v4h1v3h1v6h-19v-6h1v-3h1v-4h-1z" />
-    <path
-        android:fillColor="#C92F3A"
-        android:pathData="M43,42h2v2h-2zM60,42h2v2h-2zM51,50h5v1h1v2h-1v1h-5v-1h-1v-2h1zM47,55h2v3h-2zM58,55h2v3h-2zM45,57h1v1h1v1h2v-1h1v-1h7v1h1v1h2v-1h1v-1h1v3h-1v4h1v3h1v6h-19v-6h1v-3h1v-4h-1z" />
-    <path
-        android:fillColor="#F24444"
-        android:pathData="M43,42h2v2h-2zM60,42h2v2h-2zM51,52h5v2h-5zM47,55h2v3h-2zM58,55h2v3h-2zM45,57h1v1h1v1h2v-1h1v-1h7v1h1v1h2v-1h1v-1h1v3h-17zM46,61h15v3h1v3h1v6h-19v-6h1v-3h1z" />
-    <path
-        android:fillColor="#FF7F88"
-        android:pathData="M43,42h2v2h-2zM60,42h2v2h-2zM51,52h5v2h-5zM47,55h2v3h-2zM58,55h2v3h-2zM46,61h15v3h1v3h1v6h-19v-6h1v-3h1zM57,65v2h3v-2z" />
-    <path
-        android:fillColor="#B9BCC4"
-        android:pathData="M43,42h2v2h-2zM60,42h2v2h-2zM47,55h2v3h-2zM58,55h2v3h-2zM46,61h15v3h1v3h1v6h-19v-6h1v-3h1zM57,65v2h3v-2z" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M43,42h2v2h-2zM60,42h2v2h-2zM47,55h2v2h-1v1h-1zM58,55h2v3h-1v-1h-1zM46,61h15v3h1v3h1v5h-19v-5h1v-3h1zM47,62v2h3v-2zM52,62v2h3v-2zM57,62v2h3v-2zM47,65v2h3v-2zM52,65v2h3v-2zM57,65v2h3v-2zM47,68v2h3v-2zM52,68v2h3v-2zM57,68v2h3v-2z" />
+    <group
+        android:scaleX="0.0703125"
+        android:scaleY="0.0703125"
+        android:translateX="18"
+        android:translateY="18">
+        <path
+            android:strokeWidth="7"
+            android:pathData="M64,1300V616C64,442 180,326 354,326H670C844,326 960,442 960,616V1300Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="0"
+                    android:startY="326"
+                    android:endX="0"
+                    android:endY="1024"
+                    android:startColor="#FF2A2A2C"
+                    android:endColor="#FF0E0E0F" />
+            </aapt:attr>
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="0"
+                    android:startY="326"
+                    android:endX="0"
+                    android:endY="900"
+                    android:startColor="#FF5A5A5E"
+                    android:endColor="#FF1C1C1E" />
+            </aapt:attr>
+        </path>
+        <path
+            android:strokeWidth="6"
+            android:pathData="M278,238A52,52 0 0 1 382,238V360A52,52 0 0 1 278,360ZM642,238A52,52 0 0 1 746,238V360A52,52 0 0 1 642,360Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="0"
+                    android:startY="186"
+                    android:endX="0"
+                    android:endY="412"
+                    android:startColor="#FFDCDCE0"
+                    android:endColor="#FF85858A" />
+            </aapt:attr>
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="0"
+                    android:startY="186"
+                    android:endX="0"
+                    android:endY="412"
+                    android:startColor="#FFB4B4B9"
+                    android:endColor="#FFC6C6CA" />
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M213,600C213,589 219,584 229,584H423C433,584 439,589 439,600C439,665.6 391.54,704 326,704C260.46,704 213,665.6 213,600ZM585,600C585,589 591,584 601,584H795C805,584 811,589 811,600C811,665.6 763.54,704 698,704C632.46,704 585,665.6 585,600Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="0"
+                    android:startY="584"
+                    android:endX="0"
+                    android:endY="704"
+                    android:startColor="#FFFFFFFF"
+                    android:endColor="#FFD2D2D6" />
+            </aapt:attr>
+        </path>
+        <path
+            android:pathData="M564.39,685.17A56.5,56.5 0 0 1 459.61,685.17A12.5,12.5 0 0 1 482.79,675.8A31.5,31.5 0 0 0 541.21,675.8A12.5,12.5 0 0 1 564.39,685.17Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:type="linear"
+                    android:startX="0"
+                    android:startY="664"
+                    android:endX="0"
+                    android:endY="722"
+                    android:startColor="#FFFFFFFF"
+                    android:endColor="#FFD2D2D6" />
+            </aapt:attr>
+        </path>
+    </group>
 </vector>
