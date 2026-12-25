@@ -9,8 +9,8 @@ import org.json.JSONObject
 class SubscriptionStore(file: File) {
     private val atomic = AtomicFile(file)
 
-    fun load(): List<Subscription>? {
-        if (!atomic.baseFile.exists()) return null
+    fun load(): List<Subscription> {
+        if (!atomic.baseFile.exists()) return emptyList()
         val array = JSONArray(atomic.readFully().decodeToString())
         return List(array.length()) { index ->
             val item = array.getJSONObject(index)

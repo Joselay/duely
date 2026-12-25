@@ -18,7 +18,7 @@ A subscription calendar for Android. See what is due each month on a spiral-boun
 - Monthly average and yearly totals
 - Data stored on the device, with no account and no internet permission
 
-The app starts with sample subscriptions that you can edit or delete. Prices are in US dollars.
+The app starts empty, ready for your own subscriptions. Prices are in US dollars.
 
 ## Requirements
 

@@ -12,7 +12,7 @@ class SubscriptionsViewModel(application: Application) : AndroidViewModel(applic
     private val store = SubscriptionStore(File(application.filesDir, "subscriptions.json"))
     private val writer = Executors.newSingleThreadExecutor()
 
-    var subscriptions by mutableStateOf(store.load() ?: sampleSubscriptions())
+    var subscriptions by mutableStateOf(store.load())
         private set
 
     var sortOrder by mutableStateOf(SortOrder.DATE)
