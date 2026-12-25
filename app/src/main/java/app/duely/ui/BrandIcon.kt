@@ -162,9 +162,11 @@ private fun DrawScope.drawGlyph(brand: Brand) {
 
 @Composable
 fun BrandIcon(brand: Brand, name: String, side: Dp, modifier: Modifier = Modifier) {
-    val measurer = rememberTextMeasurer(cacheSize = 1)
-    val initial = remember(brand, name) {
-        if (brand == Brand.CUSTOM) measurer.measure(initialOf(name), InitialStyle) else null
+    val initial = if (brand == Brand.CUSTOM) {
+        val measurer = rememberTextMeasurer(cacheSize = 0)
+        remember(name) { measurer.measure(initialOf(name), InitialStyle) }
+    } else {
+        null
     }
     Canvas(modifier.size(side)) {
         drawBrand(brand, name, initial, Offset.Zero, size.minDimension)

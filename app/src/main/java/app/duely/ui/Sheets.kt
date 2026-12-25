@@ -11,6 +11,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -104,6 +105,36 @@ private suspend fun SheetState.leave(fade: Animatable<Float, AnimationVector1D>?
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun BottomSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.(leave: (then: () -> Unit) -> Unit) -> Unit,
+) {
+    val state = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
+    val scope = rememberCoroutineScope()
+    val reducedMotion = rememberReducedMotion()
+    val leaving = remember { Animatable(1f) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.softFade(state.isVisible, reducedMotion, from = 0f, onEnter = true).graphicsLayer {
+            alpha = leaving.value
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        },
+        sheetState = state,
+        shape = SheetShape,
+    ) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            BasicText(title, style = SheetTitle)
+            content { then -> scope.launch { if (state.leave(leaving.takeIf { reducedMotion })) then() } }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun EditSheet(
     existing: Subscription?,
     initialDate: LocalDate,
@@ -111,10 +142,6 @@ fun EditSheet(
     onDelete: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val state = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val scope = rememberCoroutineScope()
-    val reducedMotion = rememberReducedMotion()
-    val leaving = remember { Animatable(1f) }
     var brand by remember { mutableStateOf(existing?.brand ?: Brand.CUSTOM) }
     val nameState = rememberTextFieldState(existing?.name.orEmpty())
     val priceState = rememberTextFieldState(existing?.let { formatCents(it.cents).drop(1).replace(",", "") }.orEmpty())
@@ -129,102 +156,84 @@ fun EditSheet(
     val id = remember { existing?.id ?: UUID.randomUUID().toString() }
     val haptics = LocalHapticFeedback.current
 
-    fun close() {
-        scope.launch { if (state.leave(leaving.takeIf { reducedMotion })) onDismiss() }
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.softFade(state.isVisible, reducedMotion, from = 0f, onEnter = true).graphicsLayer {
-            alpha = leaving.value
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-        },
-        sheetState = state,
-        shape = SheetShape,
-    ) {
-        Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+    BottomSheet(if (existing == null) "New subscription" else "Edit subscription", onDismiss) { leave ->
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            BasicText(if (existing == null) "New subscription" else "Edit subscription", style = SheetTitle)
-            Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Brand.entries.forEach { option ->
-                    val ring by animateColorAsState(if (option == brand) Palette.Ink else Color.Transparent, ColorSpec, label = "ring")
-                    Box(
-                        Modifier
-                            .pressable(Role.RadioButton) {
-                                if (option != brand) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                                if (name.isBlank() || name == brand.title) nameState.setTextAndPlaceCursorAtEnd(option.title)
-                                brand = option
-                            }
-                            .border(2.dp, ring, RoundedCornerShape(16.dp))
-                            .padding(5.dp)
-                            .semantics { contentDescription = option.title.ifEmpty { "Custom" } },
-                    ) {
-                        BrandIcon(option, if (option == Brand.CUSTOM) name else option.title, 44.dp)
-                    }
-                }
-            }
-            Field("Name") {
-                BasicTextField(
-                    state = nameState,
-                    inputTransformation = InputTransformation.maxLengthTrim(40),
-                    modifier = Modifier.fillMaxWidth(),
-                    textStyle = ValueStyle,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    cursorBrush = SolidColor(Palette.Ink),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                )
-            }
-            Field("Price") {
-                BasicText("$", style = ValueStyle)
-                BasicTextField(
-                    state = priceState,
-                    inputTransformation = InputTransformation.maxLengthTrim(9),
-                    modifier = Modifier.fillMaxWidth(),
-                    textStyle = ValueStyle,
-                    lineLimits = TextFieldLineLimits.SingleLine,
-                    cursorBrush = SolidColor(Palette.Ink),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-            }
-            Field("Starts", Modifier.pressable { pickingDate = true }) {
-                BasicText(FieldDate.format(date), style = ValueStyle)
-            }
-            CycleToggle(cycle) {
-                if (it != cycle) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                cycle = it
-            }
-            Spacer(Modifier.height(2.dp))
-            ActionButton("Save", enabled = valid) {
-                val saved = Subscription(
-                    id = id,
-                    name = name.trim(),
-                    brand = brand,
-                    cents = cents ?: return@ActionButton,
-                    start = date,
-                    cycle = cycle,
-                )
-                onSave(saved)
-                close()
-            }
-            if (existing != null) {
+            Brand.entries.forEach { option ->
+                val ring by animateColorAsState(if (option == brand) Palette.Ink else Color.Transparent, ColorSpec, label = "ring")
                 Box(
                     Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .pressable {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onDelete(existing.id)
-                                        close()
-                        },
-                    contentAlignment = Alignment.Center,
+                        .pressable(Role.RadioButton) {
+                            if (option != brand) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            if (name.isBlank() || name == brand.title) nameState.setTextAndPlaceCursorAtEnd(option.title)
+                            brand = option
+                        }
+                        .border(2.dp, ring, RoundedCornerShape(16.dp))
+                        .padding(5.dp)
+                        .semantics { contentDescription = option.title.ifEmpty { "Custom" } },
                 ) {
-                    BasicText("Delete", style = ValueStyle.copy(color = Palette.Danger))
+                    BrandIcon(option, if (option == Brand.CUSTOM) name else option.title, 44.dp)
                 }
+            }
+        }
+        Field("Name") {
+            BasicTextField(
+                state = nameState,
+                inputTransformation = InputTransformation.maxLengthTrim(40),
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = ValueStyle,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                cursorBrush = SolidColor(Palette.Ink),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+            )
+        }
+        Field("Price") {
+            BasicText("$", style = ValueStyle)
+            BasicTextField(
+                state = priceState,
+                inputTransformation = InputTransformation.maxLengthTrim(9),
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = ValueStyle,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                cursorBrush = SolidColor(Palette.Ink),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+        }
+        Field("Starts", Modifier.pressable { pickingDate = true }) {
+            BasicText(FieldDate.format(date), style = ValueStyle)
+        }
+        CycleToggle(cycle) {
+            if (it != cycle) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            cycle = it
+        }
+        Spacer(Modifier.height(2.dp))
+        ActionButton("Save", enabled = valid) {
+            val saved = Subscription(
+                id = id,
+                name = name.trim(),
+                brand = brand,
+                cents = cents ?: return@ActionButton,
+                start = date,
+                cycle = cycle,
+            )
+            onSave(saved)
+            leave(onDismiss)
+        }
+        if (existing != null) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .pressable {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onDelete(existing.id)
+                        leave(onDismiss)
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                BasicText("Delete", style = ValueStyle.copy(color = Palette.Danger))
             }
         }
     }
@@ -255,36 +264,15 @@ fun EditSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InfoSheet(subscriptions: List<Subscription>, onAdd: () -> Unit, onDismiss: () -> Unit) {
     val yearly = subscriptions.yearlyCents()
-    val state = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))
-    val scope = rememberCoroutineScope()
-    val reducedMotion = rememberReducedMotion()
-    val leaving = remember { Animatable(1f) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        modifier = Modifier.softFade(state.isVisible, reducedMotion, from = 0f, onEnter = true).graphicsLayer {
-            alpha = leaving.value
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-        },
-        sheetState = state,
-        shape = SheetShape,
-    ) {
-        Column(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            BasicText("Summary", style = SheetTitle)
-            Field("Subscriptions") { BasicText(subscriptions.size.toString(), style = ValueStyle) }
-            Field("Monthly average") { BasicText(formatCents((yearly + 6) / 12), style = ValueStyle) }
-            Field("Per year") { BasicText(formatCents(yearly), style = ValueStyle) }
-            Spacer(Modifier.height(2.dp))
-            ActionButton("Add subscription") {
-                scope.launch { if (state.leave(leaving.takeIf { reducedMotion })) onAdd() }
-            }
-        }
+    BottomSheet("Summary", onDismiss) { leave ->
+        Field("Subscriptions") { BasicText(subscriptions.size.toString(), style = ValueStyle) }
+        Field("Monthly average") { BasicText(formatCents((yearly + 6) / 12), style = ValueStyle) }
+        Field("Per year") { BasicText(formatCents(yearly), style = ValueStyle) }
+        Spacer(Modifier.height(2.dp))
+        ActionButton("Add subscription") { leave(onAdd) }
     }
 }
 

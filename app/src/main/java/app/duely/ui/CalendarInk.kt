@@ -32,7 +32,7 @@ class CalendarInk(private val measurer: TextMeasurer) {
         years.getOrPut(year) { measurer.measure(year.toString(), YearStyle) }
 
     fun initial(name: String): TextLayoutResult =
-        initials.getOrPut(initialOf(name)) { measurer.measure(initialOf(name), InitialStyle) }
+        initials.getOrPut(name) { measurer.measure(initialOf(name), InitialStyle) }
 
     private companion object {
         val WeekdayStyle = textStyle(12.sp, color = Palette.Muted)

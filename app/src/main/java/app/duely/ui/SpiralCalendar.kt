@@ -5,13 +5,9 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -76,6 +72,7 @@ fun SpiralCalendar(
     var pressedCell by remember { mutableIntStateOf(-1) }
     var pressedPage by remember { mutableIntStateOf(0) }
     val press = rememberPressState()
+    val curl = remember { PageCurl() }
 
     LaunchedEffect(flip) {
         snapshotFlow { flip.currentPage }.drop(1).collect {
@@ -83,7 +80,7 @@ fun SpiralCalendar(
         }
     }
 
-    BoxWithConstraints(modifier) {
+    Box(modifier) {
         CardStack(cardTop)
         for (page in flip.bottomPage + 2 downTo flip.bottomPage - 1) {
             key(page) {
@@ -95,6 +92,7 @@ fun SpiralCalendar(
                     today = today,
                     charges = charges,
                     flip = flip,
+                    curl = curl,
                     ink = ink,
                     cardTop = cardTop,
                     pressedCell = { if (page == pressedPage) pressedCell else -1 },
@@ -104,7 +102,7 @@ fun SpiralCalendar(
                 )
             }
         }
-        SpiralRings(flip, cardTop)
+        SpiralRings(flip, curl, cardTop)
         CardGestures(
             startMonth = startMonth,
             subscriptions = subscriptions,
@@ -130,10 +128,7 @@ private fun CardStack(cardTop: Dp) {
     val shape = RoundedCornerShape(CardCorner)
     Box(
         Modifier
-            .offset(y = cardTop)
-            .padding(horizontal = CardMargin)
-            .fillMaxWidth()
-            .height(CardHeight)
+            .cardBounds(cardTop)
             .dropShadow(shape, Shadow(radius = 18.dp, color = Color(0x14000000), offset = DpOffset(0.dp, 8.dp)))
             .drawBehind {
                 val corner = CornerRadius(CardCorner.toPx())
@@ -144,8 +139,7 @@ private fun CardStack(cardTop: Dp) {
 }
 
 @Composable
-private fun SpiralRings(flip: FlipState, cardTop: Dp) {
-    val curl = remember { PageCurl() }
+private fun SpiralRings(flip: FlipState, curl: PageCurl, cardTop: Dp) {
     Spacer(
         Modifier.fillMaxSize().drawWithCache {
             val top = cardTop.toPx()
@@ -228,10 +222,7 @@ private fun CardGestures(
 
     Box(
         Modifier
-            .offset(y = cardTop)
-            .padding(horizontal = CardMargin)
-            .fillMaxWidth()
-            .height(CardHeight)
+            .cardBounds(cardTop)
             .semantics {
                 contentDescription =
                     "${month.month.label} ${month.year}, ${charges.size} charges, ${formatCents(charges.totalCents())}"

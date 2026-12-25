@@ -13,6 +13,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 
+inline fun Modifier.onlyWhen(active: Boolean, block: Modifier.() -> Modifier): Modifier =
+    if (active) block() else this
+
 fun Modifier.fadingEdges(top: Density.() -> Float, bottom: Density.() -> Float) = this
     .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
     .drawWithContent {

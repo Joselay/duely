@@ -1,13 +1,22 @@
 package app.duely.ui
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 val CardHeight = 322.dp
 val CardMargin = 24.dp
 val CardCorner = 16.dp
+
+fun Modifier.cardBounds(cardTop: Dp) =
+    offset(y = cardTop).padding(horizontal = CardMargin).fillMaxWidth().height(CardHeight)
 
 class CalendarGeometry(density: Density, val width: Float, val rows: Int) {
     private val unit = density.density

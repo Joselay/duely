@@ -37,10 +37,10 @@ class StickerBoard(private var current: DayCharges) {
 }
 
 @Composable
-fun rememberStickerChanges(byDay: DayCharges, visible: Boolean, onLand: () -> Unit): Map<Int, StickerChange> {
+fun rememberStickerChanges(byDay: DayCharges, visible: () -> Boolean, onLand: () -> Unit): Map<Int, StickerChange> {
     val board = remember { StickerBoard(byDay) }
     val land by rememberUpdatedState(onLand)
-    val changes = remember(byDay) { board.update(byDay, visible) }
+    val changes = remember(byDay) { board.update(byDay, visible()) }
     LaunchedEffect(changes) {
         if (changes.isEmpty()) return@LaunchedEffect
         withContext(FullMotion) {

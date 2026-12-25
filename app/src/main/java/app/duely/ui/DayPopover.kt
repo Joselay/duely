@@ -63,8 +63,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
-import app.duely.Charge
 import app.duely.Subscription
+import app.duely.chargesOn
 import app.duely.formatCents
 import app.duely.gridFor
 import app.duely.totalCents
@@ -166,12 +166,13 @@ fun rememberDayPopovers(reducedMotion: Boolean): DayPopovers {
 @Composable
 fun DayPopover(
     state: DayPopoverState,
-    charges: List<Charge>,
+    subscriptions: List<Subscription>,
     ink: CalendarInk,
     cardTop: Dp,
     onSelect: (Subscription) -> Unit,
 ) {
     val date = state.date ?: return
+    val charges = remember(subscriptions, date) { subscriptions.chargesOn(date) }
     BackHandler(state.isOpen) { state.close() }
     val scroll = remember(date) { ScrollState(0) }
 
@@ -269,9 +270,6 @@ fun DayPopover(
         Spacer(Modifier.fillMaxSize().drawBehind { drawDay(frame, dayText, state.progress) })
     }
 }
-
-private inline fun Modifier.onlyWhen(active: Boolean, block: Modifier.() -> Modifier): Modifier =
-    if (active) block() else this
 
 private fun Modifier.frozenAt(offset: Int) = clipToBounds().layout { measurable, constraints ->
     val content = measurable.measure(constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity))

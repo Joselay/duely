@@ -36,6 +36,9 @@ fun List<Subscription>.chargesIn(month: YearMonth): List<Charge> =
     mapNotNull { sub -> sub.chargeIn(month)?.let { Charge(sub, it) } }
         .sortedBy { it.date }
 
+fun List<Subscription>.chargesOn(date: LocalDate): List<Charge> =
+    chargesIn(YearMonth.from(date)).filter { it.date == date }
+
 fun List<Charge>.sortedBy(order: SortOrder): List<Charge> = when (order) {
     SortOrder.DATE -> sortedBy { it.date }
     SortOrder.PRICE -> sortedWith(compareBy({ -it.subscription.cents }, { it.subscription.name }))

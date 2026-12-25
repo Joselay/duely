@@ -20,11 +20,15 @@ uniform float camera;
 uniform float backLight;
 uniform float shadow;
 uniform float2 fold;
+uniform float2 reach;
 uniform float4 leftEdge[25];
 uniform float4 rightEdge[25];
 
 half4 main(float2 p) {
     float y = p.y - origin.y;
+    if (y < reach.x || y > reach.y) {
+        return half4(0.0);
+    }
     float centerX = origin.x + card.x * 0.5;
     float side = clamp((p.x - origin.x) / card.x, 0.0, 1.0);
     half4 result = half4(0.0);
@@ -101,15 +105,31 @@ class PageCurl {
     private val shader by lazy(LazyThreadSafetyMode.NONE) { RuntimeShader(CurlSource) }
     private val left = FloatArray((Segments + 1) * 4)
     private val right = FloatArray((Segments + 1) * 4)
+    private var bentProgress = Float.NaN
+    private var bentHeight = Float.NaN
 
     fun effect(progress: Float, originX: Float, originY: Float, width: Float, height: Float) = shader.run {
         bendEdges(progress, height)
+        val shadow = 0.13f * smoothstep(0f, 0.12f, progress) * (1f - smoothstep(0.6f, 0.8f, progress))
+        val foldLeft = left.lowest()
+        val foldRight = right.lowest()
+        var top = 0f
+        var bottom = 0f
+        for (i in 0..Segments) {
+            top = min(top, min(left[i * 4], right[i * 4]))
+            bottom = max(bottom, max(left[i * 4], right[i * 4]))
+        }
+        if (shadow > 0f) {
+            top = min(top, min(foldLeft, foldRight) - height * ShadowDepth * 0.2f)
+            bottom = max(bottom, max(foldLeft, foldRight) + height * ShadowDepth)
+        }
         setFloatUniform("origin", originX, originY)
         setFloatUniform("card", width, height)
         setFloatUniform("camera", height * CameraDistance)
         setFloatUniform("backLight", 0.9f + 0.1f * smoothstep(0.42f, 0.62f, progress))
-        setFloatUniform("shadow", 0.13f * smoothstep(0f, 0.12f, progress) * (1f - smoothstep(0.6f, 0.8f, progress)))
-        setFloatUniform("fold", left.lowest(), right.lowest())
+        setFloatUniform("shadow", shadow)
+        setFloatUniform("fold", foldLeft, foldRight)
+        setFloatUniform("reach", top - 1f, bottom + 1f)
         setFloatUniform("leftEdge", left)
         setFloatUniform("rightEdge", right)
         RenderEffect.createRuntimeShaderEffect(this, "content").asComposeRenderEffect()
@@ -121,6 +141,9 @@ class PageCurl {
     }
 
     private fun bendEdges(progress: Float, height: Float) {
+        if (progress == bentProgress && height == bentHeight) return
+        bentProgress = progress
+        bentHeight = height
         val lag = 0.027f * smoothstep(0f, 0.06f, progress) * (1f - smoothstep(0.3f, 0.82f, progress) * 0.55f) *
             (1f - smoothstep(0.7f, 0.84f, progress))
         bend(left, progress - lag, height)
@@ -168,6 +191,7 @@ class PageCurl {
         const val RingsReturn = 0.8f
         private const val CameraDistance = 9.5f
         private const val Overscan = 3f
+        private const val ShadowDepth = 0.22f
         private const val Radians = PI.toFloat() / 180f
     }
 }

@@ -52,6 +52,7 @@ private val StackSlots = listOf(
 
 private val Tilts = floatArrayOf(5f, -5f, -6f, 6f, -5f, -8f, -6f, 4f, -5f, 7f, -6f, 5f, 6f, -4f, -8f, 6f)
 private const val LandTwist = 12f
+private val FadePaint = Paint()
 
 @Composable
 fun MonthPage(
@@ -60,6 +61,7 @@ fun MonthPage(
     today: LocalDate,
     charges: List<Charge>,
     flip: FlipState,
+    curl: PageCurl,
     ink: CalendarInk,
     cardTop: Dp,
     pressedCell: () -> Int,
@@ -68,10 +70,10 @@ fun MonthPage(
     onLand: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val curl = remember { PageCurl() }
     val grid = remember(month) { gridFor(month) }
+    val dates = remember(grid) { List(grid.rows * 7) { grid.firstDay.plusDays(it.toLong()) } }
     val byDay = remember(charges) { charges.groupBy { it.date.dayOfMonth } }
-    val changes = rememberStickerChanges(byDay, page == flip.currentPage, onLand)
+    val changes = rememberStickerChanges(byDay, { page == flip.currentPage }, onLand)
     val still = flip.reducedMotion
 
     Spacer(
@@ -122,8 +124,8 @@ fun MonthPage(
                         ink.weekdays.forEachIndexed { column, label ->
                             drawText(label, topLeft = label.centeredAt(geometry.columnX(column), geometry.weekdayY))
                         }
-                        for (cell in 0 until grid.rows * 7) {
-                            val date = grid.firstDay.plusDays(cell.toLong())
+                        for (cell in dates.indices) {
+                            val date = dates[cell]
                             val inMonth = date.monthValue == month.monthValue
                             val covered = if (inMonth) covered(date.dayOfMonth, byDay, changes) else 0f
                             if (covered >= 1f) continue
@@ -150,8 +152,9 @@ fun MonthPage(
                         }
                         order.forEach { day ->
                             val cell = firstCell + day - 1
+                            val date = dates[cell]
                             val press = if (pressedCell() == cell) pressAmount() else 0f
-                            val hidden = smoothstep(0f, 0.3f, popovers.amountOn(month.atDay(day)))
+                            val hidden = smoothstep(0f, 0.3f, popovers.amountOn(date))
                             if (hidden >= 1f) return@forEach
                             val center = Offset(geometry.columnX(cell % 7), geometry.rowY(cell / 7))
                             fun sticker(stack: List<Charge>, twist: Float) = drawSticker(
@@ -161,8 +164,8 @@ fun MonthPage(
                                 side = geometry.stickerSide,
                                 tilt = Tilts[day % Tilts.size],
                                 twist = twist,
-                                paid = month.atDay(day) < today,
-                                isToday = month.atDay(day) == today,
+                                paid = date < today,
+                                isToday = date == today,
                                 press = press,
                                 hidden = hidden,
                                 ink = ink,
@@ -204,9 +207,8 @@ private inline fun DrawScope.faded(opacity: Float, zoom: Float, center: Offset, 
         if (opacity >= 1f) {
             block()
         } else {
-            val reach = 34.dp.toPx()
-            val bounds = Rect(center, reach)
-            drawContext.canvas.saveLayer(bounds, Paint().apply { alpha = opacity })
+            FadePaint.alpha = opacity
+            drawContext.canvas.saveLayer(Rect(center, 34.dp.toPx()), FadePaint)
             block()
             drawContext.canvas.restore()
         }
@@ -246,15 +248,15 @@ private fun DrawScope.drawSticker(
     ink: CalendarInk,
 ) {
     val text = ink.day(day)
-    val visible = charges.take(MaxStacked)
-    val slots = StackSlots[visible.lastIndex]
-    val stacked = visible.size > 1
+    val count = minOf(charges.size, MaxStacked)
+    val slots = StackSlots[count - 1]
+    val stacked = count > 1
     val unit = density
 
     if (hidden < 1f) {
         val zoom = lerp(1f, StickerPressScale, press) * (1f - hidden)
-        for (depth in visible.indices.reversed()) {
-            val sub = visible[depth].subscription
+        for (depth in count - 1 downTo 0) {
+            val sub = charges[depth].subscription
             val slot = slots[depth]
             val tile = side * slot.scale
             val angle = if (stacked) slot.angle else tilt

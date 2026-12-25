@@ -71,7 +71,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -84,6 +83,7 @@ import app.duely.SortOrder
 import app.duely.Subscription
 import app.duely.SubscriptionsViewModel
 import app.duely.chargesIn
+import app.duely.chargesOn
 import app.duely.dueFrom
 import app.duely.formatCents
 import app.duely.groupedBy
@@ -142,7 +142,7 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onExit: () -> Unit) {
     val cardTop = statusBar + HeaderHeight
 
     fun openDay(date: LocalDate) {
-        val due = subscriptions.chargesIn(YearMonth.from(date)).filter { it.date == date }
+        val due = viewModel.subscriptions.chargesOn(date)
         when (due.size) {
             0 -> sheet = Sheet.Add(date)
             1 -> sheet = Sheet.Edit(due.first().subscription)
@@ -202,9 +202,7 @@ fun SubscriptionsScreen(viewModel: SubscriptionsViewModel, onExit: () -> Unit) {
         key(slot) {
             DayPopover(
                 state = slot,
-                charges = remember(subscriptions, slot.date) {
-                    slot.date?.let { date -> subscriptions.chargesIn(YearMonth.from(date)).filter { it.date == date } }.orEmpty()
-                },
+                subscriptions = subscriptions,
                 ink = ink,
                 cardTop = cardTop,
                 onSelect = {
@@ -350,9 +348,6 @@ private fun SortPill(selected: SortOrder, onSelect: (SortOrder) -> Unit) {
     }
 }
 
-private fun Modifier.onDismissTap(active: Boolean, onDismiss: () -> Unit) =
-    if (active) pointerInput(Unit) { detectTapGestures { onDismiss() } } else this
-
 @Composable
 private fun SortMenu(expanded: Boolean, selected: SortOrder, onDismiss: () -> Unit, onSelect: (SortOrder) -> Unit) {
     val reveal = remember { Animatable(0f) }
@@ -370,7 +365,7 @@ private fun SortMenu(expanded: Boolean, selected: SortOrder, onDismiss: () -> Un
     ) {
         Column(
             Modifier
-                .onDismissTap(expanded, onDismiss)
+                .onlyWhen(expanded) { pointerInput(Unit) { detectTapGestures { onDismiss() } } }
                 .padding(MenuShade)
                 .graphicsLayer {
                     val zoom = lerp(Motion.EnterScale, 1f, reveal.value)

@@ -63,21 +63,22 @@ private object SheetMotion : MotionScheme {
     override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = tween(300, easing = Motion.EaseOut)
 }
 
+private val Colors = lightColorScheme(
+    primary = Palette.Ink,
+    onPrimary = Color.White,
+    secondaryContainer = Palette.Fill,
+    onSecondaryContainer = Palette.Ink,
+    surface = Color.White,
+    onSurface = Palette.Ink,
+    onSurfaceVariant = Palette.Muted,
+    surfaceContainer = Color.White,
+    surfaceContainerLow = Color.White,
+    surfaceContainerHigh = Color.White,
+    surfaceContainerHighest = Palette.Fill,
+    outlineVariant = Palette.Fill,
+)
+
 @Composable
 fun DuelyTheme(content: @Composable () -> Unit) {
-    val colors = lightColorScheme(
-        primary = Palette.Ink,
-        onPrimary = Color.White,
-        secondaryContainer = Palette.Fill,
-        onSecondaryContainer = Palette.Ink,
-        surface = Color.White,
-        onSurface = Palette.Ink,
-        onSurfaceVariant = Palette.Muted,
-        surfaceContainer = Color.White,
-        surfaceContainerLow = Color.White,
-        surfaceContainerHigh = Color.White,
-        surfaceContainerHighest = Palette.Fill,
-        outlineVariant = Palette.Fill,
-    )
-    MaterialTheme(colorScheme = colors, motionScheme = SheetMotion, content = content)
+    MaterialTheme(colorScheme = Colors, motionScheme = SheetMotion, content = content)
 }

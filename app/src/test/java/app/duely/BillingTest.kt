@@ -70,6 +70,14 @@ class BillingTest {
     }
 
     @Test
+    fun chargesOnADayAreOnlyThatDays() {
+        val subs = sampleSubscriptions()
+        assertEquals(listOf("netflix"), subs.chargesOn(LocalDate.of(2027, 1, 28)).map { it.subscription.id })
+        assertEquals(emptyList<Charge>(), subs.chargesOn(LocalDate.of(2027, 1, 29)))
+        assertEquals(emptyList<Charge>(), subs.chargesOn(LocalDate.of(2026, 1, 17)))
+    }
+
+    @Test
     fun remainingAmountCountsFromToday() {
         val charges = sampleSubscriptions().chargesIn(YearMonth.of(2026, 12))
         assertEquals("$58.97", formatCents(charges.dueFrom(LocalDate.of(2026, 12, 17)).totalCents()))
