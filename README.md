@@ -14,6 +14,7 @@ A subscription calendar for Android. See what is due each month on a spiral-boun
 - Today marked on the calendar, with a checkmark on renewals already paid
 - Several renewals on one day stack together, and tapping the day opens a list with their total
 - Monthly and yearly subscriptions
+- Reminder notifications three days and one day before each renewal
 - Upcoming list sorted by date, price or name
 - Monthly average and yearly totals
 - Data stored on the device, with no account and no internet permission

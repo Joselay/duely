@@ -5,11 +5,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
-import java.io.File
 import java.util.concurrent.Executors
 
 class SubscriptionsViewModel(application: Application) : AndroidViewModel(application) {
-    private val store = SubscriptionStore(File(application.filesDir, "subscriptions.json"))
+    private val store = application.subscriptionStore()
     private val writer = Executors.newSingleThreadExecutor()
 
     var subscriptions by mutableStateOf(store.load())

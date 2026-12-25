@@ -24,6 +24,11 @@ data class Charge(val subscription: Subscription, val date: LocalDate)
 
 data class ChargeGroup(val date: LocalDate, val charges: List<Charge>)
 
+data class Reminder(val charge: Charge, val daysLeft: Int) {
+    val title: String
+        get() = charge.subscription.name + if (daysLeft == 1) " renews tomorrow" else " renews in $daysLeft days"
+}
+
 data class MonthGrid(val firstDay: LocalDate, val rows: Int)
 
 fun Subscription.chargeIn(month: YearMonth): LocalDate? {
@@ -38,6 +43,9 @@ fun List<Subscription>.chargesIn(month: YearMonth): List<Charge> =
 
 fun List<Subscription>.chargesOn(date: LocalDate): List<Charge> =
     chargesIn(YearMonth.from(date)).filter { it.date == date }
+
+fun List<Subscription>.remindersOn(today: LocalDate): List<Reminder> =
+    ReminderDays.flatMap { days -> chargesOn(today.plusDays(days.toLong())).map { Reminder(it, days) } }
 
 fun List<Charge>.sortedBy(order: SortOrder): List<Charge> = when (order) {
     SortOrder.DATE -> sortedBy { it.date }
@@ -80,3 +88,4 @@ fun parseCents(text: String): Long? {
 }
 
 private val MaxPrice = 999_999.toBigDecimal()
+private val ReminderDays = listOf(3, 1)

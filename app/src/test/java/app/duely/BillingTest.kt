@@ -78,6 +78,19 @@ class BillingTest {
     }
 
     @Test
+    fun remindersComeThreeDaysAndOneDayBefore() {
+        val subs = sampleSubscriptions()
+        assertEquals(listOf("Netflix renews in 3 days"), subs.remindersOn(LocalDate.of(2027, 1, 25)).map { it.title })
+        assertEquals(listOf("Netflix renews tomorrow"), subs.remindersOn(LocalDate.of(2027, 1, 27)).map { it.title })
+        assertEquals(emptyList<Reminder>(), subs.remindersOn(LocalDate.of(2027, 1, 26)))
+        assertEquals(emptyList<Reminder>(), subs.remindersOn(LocalDate.of(2027, 1, 28)))
+        assertEquals(
+            listOf("YouTube Premium renews tomorrow"),
+            subs.remindersOn(LocalDate.of(2027, 2, 11)).map { it.title },
+        )
+    }
+
+    @Test
     fun remainingAmountCountsFromToday() {
         val charges = sampleSubscriptions().chargesIn(YearMonth.of(2026, 12))
         assertEquals("$58.97", formatCents(charges.dueFrom(LocalDate.of(2026, 12, 17)).totalCents()))

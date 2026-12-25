@@ -1,10 +1,13 @@
 package app.duely
 
+import android.content.Context
 import android.util.AtomicFile
 import java.io.File
 import java.time.LocalDate
 import org.json.JSONArray
 import org.json.JSONObject
+
+fun Context.subscriptionStore() = SubscriptionStore(File(filesDir, "subscriptions.json"))
 
 class SubscriptionStore(file: File) {
     private val atomic = AtomicFile(file)
