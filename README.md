@@ -55,7 +55,6 @@ Built with Kotlin and Jetpack Compose. Each month is drawn on a single canvas, a
 
 - Design inspired by the subscription calendar interaction by Maksym Kunytsia ([@marten_maxxx](https://x.com/marten_maxxx)). This is an independent recreation and is not affiliated with the designer.
 - [Inter](https://github.com/rsms/inter) typeface, under the [SIL Open Font License](licenses/Inter-OFL.txt)
-- Several logo shapes from [Simple Icons](https://github.com/simple-icons/simple-icons)
 
 ## License
 
